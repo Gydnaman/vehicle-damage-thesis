@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.conda/
+.idea/
+.env
+/CDD/data/
+/CarDamageDetection/CarDD_release/
+/CrashBest/
+/pretrained model/
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx

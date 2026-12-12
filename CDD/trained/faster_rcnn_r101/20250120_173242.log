@@ -1,0 +1,753 @@
+2025-01-20 17:32:42,328 - mmdet - INFO - Environment info:
+------------------------------------------------------------
+sys.platform: linux
+Python: 3.8.10 (default, Jun  4 2021, 15:09:15) [GCC 7.5.0]
+CUDA available: True
+GPU 0: NVIDIA GeForce RTX 3080 Ti
+CUDA_HOME: /usr/local/cuda
+NVCC: Cuda compilation tools, release 11.0, V11.0.221
+GCC: gcc (Ubuntu 7.5.0-3ubuntu1~18.04) 7.5.0
+PyTorch: 1.7.0+cu110
+PyTorch compiling details: PyTorch built with:
+  - GCC 7.3
+  - C++ Version: 201402
+  - Intel(R) Math Kernel Library Version 2020.0.0 Product Build 20191122 for Intel(R) 64 architecture applications
+  - Intel(R) MKL-DNN v1.6.0 (Git Hash 5ef631a030a6f73131c77892041042805a06064f)
+  - OpenMP 201511 (a.k.a. OpenMP 4.5)
+  - NNPACK is enabled
+  - CPU capability usage: AVX2
+  - CUDA Runtime 11.0
+  - NVCC architecture flags: -gencode;arch=compute_37,code=sm_37;-gencode;arch=compute_50,code=sm_50;-gencode;arch=compute_60,code=sm_60;-gencode;arch=compute_70,code=sm_70;-gencode;arch=compute_75,code=sm_75;-gencode;arch=compute_80,code=sm_80
+  - CuDNN 8.0.4
+  - Magma 2.5.2
+  - Build settings: BLAS=MKL, BUILD_TYPE=Release, CXX_FLAGS= -Wno-deprecated -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -fopenmp -DNDEBUG -DUSE_FBGEMM -DUSE_QNNPACK -DUSE_PYTORCH_QNNPACK -DUSE_XNNPACK -DUSE_VULKAN_WRAPPER -O2 -fPIC -Wno-narrowing -Wall -Wextra -Werror=return-type -Wno-missing-field-initializers -Wno-type-limits -Wno-array-bounds -Wno-unknown-pragmas -Wno-sign-compare -Wno-unused-parameter -Wno-unused-variable -Wno-unused-function -Wno-unused-result -Wno-unused-local-typedefs -Wno-strict-overflow -Wno-strict-aliasing -Wno-error=deprecated-declarations -Wno-stringop-overflow -Wno-psabi -Wno-error=pedantic -Wno-error=redundant-decls -Wno-error=old-style-cast -fdiagnostics-color=always -faligned-new -Wno-unused-but-set-variable -Wno-maybe-uninitialized -fno-math-errno -fno-trapping-math -Werror=format -Wno-stringop-overflow, PERF_WITH_AVX=1, PERF_WITH_AVX2=1, PERF_WITH_AVX512=1, USE_CUDA=ON, USE_EXCEPTION_PTR=1, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_MKL=ON, USE_MKLDNN=ON, USE_MPI=OFF, USE_NCCL=ON, USE_NNPACK=ON, USE_OPENMP=ON, 
+
+TorchVision: 0.8.1+cu110
+OpenCV: 4.10.0
+MMCV: 1.7.2
+MMCV Compiler: GCC 7.3
+MMCV CUDA Compiler: 11.0
+MMDetection: 2.26.0+1cc8e0f
+------------------------------------------------------------
+
+2025-01-20 17:32:43,216 - mmdet - INFO - Distributed training: False
+2025-01-20 17:32:44,086 - mmdet - INFO - Config:
+model = dict(
+    type='FasterRCNN',
+    backbone=dict(
+        type='ResNet',
+        depth=101,
+        num_stages=4,
+        out_indices=(0, 1, 2, 3),
+        frozen_stages=1,
+        norm_cfg=dict(type='BN', requires_grad=True),
+        norm_eval=True,
+        style='pytorch',
+        init_cfg=dict(type='Pretrained',
+                      checkpoint='torchvision://resnet101')),
+    neck=dict(
+        type='FPN',
+        in_channels=[256, 512, 1024, 2048],
+        out_channels=256,
+        num_outs=5),
+    rpn_head=dict(
+        type='RPNHead',
+        in_channels=256,
+        feat_channels=256,
+        anchor_generator=dict(
+            type='AnchorGenerator',
+            scales=[8],
+            ratios=[0.5, 1.0, 2.0],
+            strides=[4, 8, 16, 32, 64]),
+        bbox_coder=dict(
+            type='DeltaXYWHBBoxCoder',
+            target_means=[0.0, 0.0, 0.0, 0.0],
+            target_stds=[1.0, 1.0, 1.0, 1.0]),
+        loss_cls=dict(
+            type='CrossEntropyLoss', use_sigmoid=True, loss_weight=1.0),
+        loss_bbox=dict(type='L1Loss', loss_weight=1.0)),
+    roi_head=dict(
+        type='StandardRoIHead',
+        bbox_roi_extractor=dict(
+            type='SingleRoIExtractor',
+            roi_layer=dict(type='RoIAlign', output_size=7, sampling_ratio=0),
+            out_channels=256,
+            featmap_strides=[4, 8, 16, 32]),
+        bbox_head=dict(
+            type='Shared2FCBBoxHead',
+            in_channels=256,
+            fc_out_channels=1024,
+            roi_feat_size=7,
+            num_classes=6,
+            bbox_coder=dict(
+                type='DeltaXYWHBBoxCoder',
+                target_means=[0.0, 0.0, 0.0, 0.0],
+                target_stds=[0.1, 0.1, 0.2, 0.2]),
+            reg_class_agnostic=False,
+            loss_cls=dict(
+                type='FocalLoss',
+                use_sigmoid=True,
+                loss_weight=1.0,
+                gamma=2.0,
+                alpha=0.25),
+            loss_bbox=dict(type='L1Loss', loss_weight=1.0))),
+    train_cfg=dict(
+        rpn=dict(
+            assigner=dict(
+                type='MaxIoUAssigner',
+                pos_iou_thr=0.7,
+                neg_iou_thr=0.3,
+                min_pos_iou=0.3,
+                match_low_quality=True,
+                ignore_iof_thr=-1),
+            sampler=dict(
+                type='RandomSampler',
+                num=256,
+                pos_fraction=0.5,
+                neg_pos_ub=-1,
+                add_gt_as_proposals=False),
+            allowed_border=-1,
+            pos_weight=-1,
+            debug=False),
+        rpn_proposal=dict(
+            nms_pre=2000,
+            max_per_img=1000,
+            nms=dict(type='nms', iou_threshold=0.7),
+            min_bbox_size=0),
+        rcnn=dict(
+            assigner=dict(
+                type='MaxIoUAssigner',
+                pos_iou_thr=0.5,
+                neg_iou_thr=0.5,
+                min_pos_iou=0.5,
+                match_low_quality=False,
+                ignore_iof_thr=-1),
+            sampler=dict(
+                type='RandomSampler',
+                num=512,
+                pos_fraction=0.25,
+                neg_pos_ub=-1,
+                add_gt_as_proposals=True),
+            pos_weight=-1,
+            debug=False)),
+    test_cfg=dict(
+        rpn=dict(
+            nms_pre=1000,
+            max_per_img=1000,
+            nms=dict(type='nms', iou_threshold=0.7),
+            min_bbox_size=0),
+        rcnn=dict(
+            score_thr=0.05,
+            nms=dict(type='nms', iou_threshold=0.5),
+            max_per_img=100)))
+dataset_type = 'COCODataset'
+data_root = 'data/coco/'
+img_norm_cfg = dict(
+    mean=[123.675, 116.28, 103.53], std=[58.395, 57.12, 57.375], to_rgb=True)
+train_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(type='LoadAnnotations', with_bbox=True),
+    dict(type='Resize', img_scale=(1333, 800), keep_ratio=True),
+    dict(type='RandomFlip', flip_ratio=0.5),
+    dict(
+        type='Normalize',
+        mean=[123.675, 116.28, 103.53],
+        std=[58.395, 57.12, 57.375],
+        to_rgb=True),
+    dict(type='Pad', size_divisor=32),
+    dict(type='DefaultFormatBundle'),
+    dict(type='Collect', keys=['img', 'gt_bboxes', 'gt_labels'])
+]
+test_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(
+        type='MultiScaleFlipAug',
+        img_scale=(1333, 800),
+        flip=False,
+        transforms=[
+            dict(type='Resize', keep_ratio=True),
+            dict(type='RandomFlip'),
+            dict(
+                type='Normalize',
+                mean=[123.675, 116.28, 103.53],
+                std=[58.395, 57.12, 57.375],
+                to_rgb=True),
+            dict(type='Pad', size_divisor=32),
+            dict(type='ImageToTensor', keys=['img']),
+            dict(type='Collect', keys=['img'])
+        ])
+]
+data = dict(
+    samples_per_gpu=2,
+    workers_per_gpu=2,
+    train=dict(
+        type='CocoDataset',
+        ann_file=
+        '/root/autodl-fs/data/CarDD_COCO/annotations/instances_train2017.json',
+        img_prefix='/root/autodl-fs/data/CarDD_COCO/train2017/',
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(type='LoadAnnotations', with_bbox=True),
+            dict(type='Resize', img_scale=(1333, 800), keep_ratio=True),
+            dict(type='RandomFlip', flip_ratio=0.5),
+            dict(
+                type='Normalize',
+                mean=[123.675, 116.28, 103.53],
+                std=[58.395, 57.12, 57.375],
+                to_rgb=True),
+            dict(type='Pad', size_divisor=32),
+            dict(type='DefaultFormatBundle'),
+            dict(type='Collect', keys=['img', 'gt_bboxes', 'gt_labels'])
+        ],
+        classes=('dent', 'scratch', 'crack', 'glass shatter', 'lamp broken',
+                 'tire flat')),
+    val=dict(
+        type='CocoDataset',
+        ann_file=
+        '/root/autodl-fs/data/CarDD_COCO/annotations/instances_val2017.json',
+        img_prefix='/root/autodl-fs/data/CarDD_COCO/val2017/',
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(
+                type='MultiScaleFlipAug',
+                img_scale=(1333, 800),
+                flip=False,
+                transforms=[
+                    dict(type='Resize', keep_ratio=True),
+                    dict(type='RandomFlip'),
+                    dict(
+                        type='Normalize',
+                        mean=[123.675, 116.28, 103.53],
+                        std=[58.395, 57.12, 57.375],
+                        to_rgb=True),
+                    dict(type='Pad', size_divisor=32),
+                    dict(type='ImageToTensor', keys=['img']),
+                    dict(type='Collect', keys=['img'])
+                ])
+        ],
+        classes=('dent', 'scratch', 'crack', 'glass shatter', 'lamp broken',
+                 'tire flat')),
+    test=dict(
+        type='CocoDataset',
+        ann_file=
+        '/root/autodl-fs/data/CarDD_COCO/annotations/instances_test2017.json',
+        img_prefix='/root/autodl-fs/data/CarDD_COCO/test2017/',
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(
+                type='MultiScaleFlipAug',
+                img_scale=(1333, 800),
+                flip=False,
+                transforms=[
+                    dict(type='Resize', keep_ratio=True),
+                    dict(type='RandomFlip'),
+                    dict(
+                        type='Normalize',
+                        mean=[123.675, 116.28, 103.53],
+                        std=[58.395, 57.12, 57.375],
+                        to_rgb=True),
+                    dict(type='Pad', size_divisor=32),
+                    dict(type='ImageToTensor', keys=['img']),
+                    dict(type='Collect', keys=['img'])
+                ])
+        ],
+        classes=('dent', 'scratch', 'crack', 'glass shatter', 'lamp broken',
+                 'tire flat')))
+evaluation = dict(interval=6, metric='bbox')
+optimizer = dict(type='SGD', lr=0.005, momentum=0.9, weight_decay=0.0001)
+optimizer_config = dict(grad_clip=None)
+lr_config = dict(
+    policy='step',
+    warmup='linear',
+    warmup_iters=500,
+    warmup_ratio=0.001,
+    step=[16, 22],
+    gamma=0.1)
+runner = dict(type='EpochBasedRunner', max_epochs=24)
+checkpoint_config = dict(interval=6, create_symlink=False)
+log_config = dict(interval=100, hooks=[dict(type='TextLoggerHook')])
+custom_hooks = [dict(type='NumClassCheckHook')]
+dist_params = dict(backend='nccl')
+log_level = 'INFO'
+load_from = '/root/autodl-nas/model/pretrained/faster_rcnn_r101_fpn_mstrain_3x_coco_20210524_110822-4d4d2ca8.pth'
+resume_from = None
+workflow = [('train', 1)]
+opencv_num_threads = 0
+mp_start_method = 'fork'
+auto_scale_lr = dict(enable=False, base_batch_size=16)
+classes = ('dent', 'scratch', 'crack', 'glass shatter', 'lamp broken',
+           'tire flat')
+n_classes = 6
+work_dir = '/root/autodl-tmp/Output/faster_rcnn_r101'
+auto_resume = False
+gpu_ids = [0]
+
+2025-01-20 17:32:44,086 - mmdet - INFO - Set random seed to 410653592, deterministic: False
+2025-01-20 17:32:49,334 - mmdet - INFO - Automatic scaling of learning rate (LR) has been disabled.
+2025-01-20 17:32:49,407 - mmdet - INFO - load checkpoint from local path: /root/autodl-nas/model/pretrained/faster_rcnn_r101_fpn_mstrain_3x_coco_20210524_110822-4d4d2ca8.pth
+2025-01-20 17:32:49,687 - mmdet - WARNING - The model and loaded state dict do not match exactly
+
+size mismatch for roi_head.bbox_head.fc_cls.weight: copying a param with shape torch.Size([81, 1024]) from checkpoint, the shape in current model is torch.Size([7, 1024]).
+size mismatch for roi_head.bbox_head.fc_cls.bias: copying a param with shape torch.Size([81]) from checkpoint, the shape in current model is torch.Size([7]).
+size mismatch for roi_head.bbox_head.fc_reg.weight: copying a param with shape torch.Size([320, 1024]) from checkpoint, the shape in current model is torch.Size([24, 1024]).
+size mismatch for roi_head.bbox_head.fc_reg.bias: copying a param with shape torch.Size([320]) from checkpoint, the shape in current model is torch.Size([24]).
+2025-01-20 17:32:49,691 - mmdet - INFO - Start running, host: root@autodl-container-bbbc478f6a-cf2d19a4, work_dir: /root/autodl-tmp/Output/faster_rcnn_r101
+2025-01-20 17:32:49,691 - mmdet - INFO - Hooks will be executed in the following order:
+before_run:
+(VERY_HIGH   ) StepLrUpdaterHook                  
+(NORMAL      ) CheckpointHook                     
+(LOW         ) EvalHook                           
+(VERY_LOW    ) TextLoggerHook                     
+ -------------------- 
+before_train_epoch:
+(VERY_HIGH   ) StepLrUpdaterHook                  
+(NORMAL      ) NumClassCheckHook                  
+(LOW         ) IterTimerHook                      
+(LOW         ) EvalHook                           
+(VERY_LOW    ) TextLoggerHook                     
+ -------------------- 
+before_train_iter:
+(VERY_HIGH   ) StepLrUpdaterHook                  
+(LOW         ) IterTimerHook                      
+(LOW         ) EvalHook                           
+ -------------------- 
+after_train_iter:
+(ABOVE_NORMAL) OptimizerHook                      
+(NORMAL      ) CheckpointHook                     
+(LOW         ) IterTimerHook                      
+(LOW         ) EvalHook                           
+(VERY_LOW    ) TextLoggerHook                     
+ -------------------- 
+after_train_epoch:
+(NORMAL      ) CheckpointHook                     
+(LOW         ) EvalHook                           
+(VERY_LOW    ) TextLoggerHook                     
+ -------------------- 
+before_val_epoch:
+(NORMAL      ) NumClassCheckHook                  
+(LOW         ) IterTimerHook                      
+(VERY_LOW    ) TextLoggerHook                     
+ -------------------- 
+before_val_iter:
+(LOW         ) IterTimerHook                      
+ -------------------- 
+after_val_iter:
+(LOW         ) IterTimerHook                      
+ -------------------- 
+after_val_epoch:
+(VERY_LOW    ) TextLoggerHook                     
+ -------------------- 
+after_run:
+(VERY_LOW    ) TextLoggerHook                     
+ -------------------- 
+2025-01-20 17:32:49,692 - mmdet - INFO - workflow: [('train', 1)], max: 24 epochs
+2025-01-20 17:32:49,692 - mmdet - INFO - Checkpoints will be saved to /root/autodl-tmp/Output/faster_rcnn_r101 by HardDiskBackend.
+2025-01-20 17:33:21,380 - mmdet - INFO - Epoch [1][100/1409]	lr: 9.940e-04, eta: 2:58:01, time: 0.317, data_time: 0.029, memory: 5681, loss_rpn_cls: 0.0722, loss_rpn_bbox: 0.0270, loss_cls: 0.1982, acc: 80.8311, loss_bbox: 0.1502, loss: 0.4476
+2025-01-20 17:33:50,900 - mmdet - INFO - Epoch [1][200/1409]	lr: 1.993e-03, eta: 2:51:26, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0388, loss_rpn_bbox: 0.0291, loss_cls: 0.0401, acc: 95.9180, loss_bbox: 0.1513, loss: 0.2593
+2025-01-20 17:34:20,620 - mmdet - INFO - Epoch [1][300/1409]	lr: 2.992e-03, eta: 2:49:17, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0360, loss_rpn_bbox: 0.0289, loss_cls: 0.0408, acc: 95.1143, loss_bbox: 0.1732, loss: 0.2789
+2025-01-20 17:34:50,231 - mmdet - INFO - Epoch [1][400/1409]	lr: 3.991e-03, eta: 2:47:48, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0345, loss_rpn_bbox: 0.0290, loss_cls: 0.0345, acc: 95.8281, loss_bbox: 0.1300, loss: 0.2279
+2025-01-20 17:35:20,179 - mmdet - INFO - Epoch [1][500/1409]	lr: 4.990e-03, eta: 2:47:06, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0383, loss_rpn_bbox: 0.0380, loss_cls: 0.0397, acc: 95.5479, loss_bbox: 0.1374, loss: 0.2533
+2025-01-20 17:35:49,583 - mmdet - INFO - Epoch [1][600/1409]	lr: 5.000e-03, eta: 2:45:58, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0292, loss_rpn_bbox: 0.0312, loss_cls: 0.0381, acc: 95.1504, loss_bbox: 0.1387, loss: 0.2372
+2025-01-20 17:36:19,403 - mmdet - INFO - Epoch [1][700/1409]	lr: 5.000e-03, eta: 2:45:20, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0287, loss_rpn_bbox: 0.0298, loss_cls: 0.0342, acc: 95.4160, loss_bbox: 0.1257, loss: 0.2184
+2025-01-20 17:36:49,207 - mmdet - INFO - Epoch [1][800/1409]	lr: 5.000e-03, eta: 2:44:44, time: 0.298, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0298, loss_rpn_bbox: 0.0334, loss_cls: 0.0378, acc: 94.8945, loss_bbox: 0.1425, loss: 0.2434
+2025-01-20 17:37:18,868 - mmdet - INFO - Epoch [1][900/1409]	lr: 5.000e-03, eta: 2:44:04, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0388, loss_rpn_bbox: 0.0315, loss_cls: 0.0339, acc: 95.5488, loss_bbox: 0.1224, loss: 0.2266
+2025-01-20 17:37:48,793 - mmdet - INFO - Exp name: faster_rcnn_cfg.py
+2025-01-20 17:37:48,793 - mmdet - INFO - Epoch [1][1000/1409]	lr: 5.000e-03, eta: 2:43:34, time: 0.299, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0398, loss_rpn_bbox: 0.0310, loss_cls: 0.0368, acc: 95.0205, loss_bbox: 0.1319, loss: 0.2395
+2025-01-20 17:38:18,351 - mmdet - INFO - Epoch [1][1100/1409]	lr: 5.000e-03, eta: 2:42:54, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0380, loss_rpn_bbox: 0.0271, loss_cls: 0.0352, acc: 95.3164, loss_bbox: 0.1253, loss: 0.2257
+2025-01-20 17:38:48,061 - mmdet - INFO - Epoch [1][1200/1409]	lr: 5.000e-03, eta: 2:42:19, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0348, loss_rpn_bbox: 0.0277, loss_cls: 0.0341, acc: 95.4307, loss_bbox: 0.1244, loss: 0.2210
+2025-01-20 17:39:17,812 - mmdet - INFO - Epoch [1][1300/1409]	lr: 5.000e-03, eta: 2:41:47, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0227, loss_rpn_bbox: 0.0283, loss_cls: 0.0333, acc: 95.5693, loss_bbox: 0.1198, loss: 0.2041
+2025-01-20 17:39:47,598 - mmdet - INFO - Epoch [1][1400/1409]	lr: 5.000e-03, eta: 2:41:15, time: 0.298, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0246, loss_rpn_bbox: 0.0291, loss_cls: 0.0347, acc: 95.2246, loss_bbox: 0.1317, loss: 0.2202
+2025-01-20 17:40:22,338 - mmdet - INFO - Epoch [2][100/1409]	lr: 5.000e-03, eta: 2:40:30, time: 0.320, data_time: 0.029, memory: 5682, loss_rpn_cls: 0.0243, loss_rpn_bbox: 0.0256, loss_cls: 0.0344, acc: 95.0938, loss_bbox: 0.1296, loss: 0.2139
+2025-01-20 17:40:51,943 - mmdet - INFO - Epoch [2][200/1409]	lr: 5.000e-03, eta: 2:39:56, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0233, loss_rpn_bbox: 0.0266, loss_cls: 0.0356, acc: 95.0449, loss_bbox: 0.1316, loss: 0.2170
+2025-01-20 17:41:21,619 - mmdet - INFO - Epoch [2][300/1409]	lr: 5.000e-03, eta: 2:39:24, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0200, loss_rpn_bbox: 0.0299, loss_cls: 0.0340, acc: 95.3291, loss_bbox: 0.1308, loss: 0.2147
+2025-01-20 17:41:51,178 - mmdet - INFO - Epoch [2][400/1409]	lr: 5.000e-03, eta: 2:38:50, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0198, loss_rpn_bbox: 0.0271, loss_cls: 0.0358, acc: 94.9268, loss_bbox: 0.1354, loss: 0.2180
+2025-01-20 17:42:20,757 - mmdet - INFO - Epoch [2][500/1409]	lr: 5.000e-03, eta: 2:38:17, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0230, loss_rpn_bbox: 0.0279, loss_cls: 0.0343, acc: 95.2900, loss_bbox: 0.1342, loss: 0.2194
+2025-01-20 17:42:50,678 - mmdet - INFO - Epoch [2][600/1409]	lr: 5.000e-03, eta: 2:37:50, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0172, loss_rpn_bbox: 0.0252, loss_cls: 0.0316, acc: 95.6113, loss_bbox: 0.1187, loss: 0.1928
+2025-01-20 17:43:20,712 - mmdet - INFO - Epoch [2][700/1409]	lr: 5.000e-03, eta: 2:37:24, time: 0.300, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0153, loss_rpn_bbox: 0.0251, loss_cls: 0.0323, acc: 95.4414, loss_bbox: 0.1215, loss: 0.1943
+2025-01-20 17:43:50,467 - mmdet - INFO - Epoch [2][800/1409]	lr: 5.000e-03, eta: 2:36:54, time: 0.298, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0172, loss_rpn_bbox: 0.0310, loss_cls: 0.0314, acc: 95.4463, loss_bbox: 0.1231, loss: 0.2026
+2025-01-20 17:44:20,196 - mmdet - INFO - Epoch [2][900/1409]	lr: 5.000e-03, eta: 2:36:23, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0172, loss_rpn_bbox: 0.0254, loss_cls: 0.0314, acc: 95.5410, loss_bbox: 0.1218, loss: 0.1958
+2025-01-20 17:44:50,098 - mmdet - INFO - Epoch [2][1000/1409]	lr: 5.000e-03, eta: 2:35:55, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0229, loss_rpn_bbox: 0.0246, loss_cls: 0.0329, acc: 95.2480, loss_bbox: 0.1307, loss: 0.2112
+2025-01-20 17:45:19,716 - mmdet - INFO - Epoch [2][1100/1409]	lr: 5.000e-03, eta: 2:35:23, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0232, loss_rpn_bbox: 0.0252, loss_cls: 0.0359, acc: 94.7246, loss_bbox: 0.1450, loss: 0.2293
+2025-01-20 17:45:49,521 - mmdet - INFO - Epoch [2][1200/1409]	lr: 5.000e-03, eta: 2:34:54, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0160, loss_rpn_bbox: 0.0265, loss_cls: 0.0333, acc: 95.1250, loss_bbox: 0.1363, loss: 0.2122
+2025-01-20 17:46:19,355 - mmdet - INFO - Epoch [2][1300/1409]	lr: 5.000e-03, eta: 2:34:24, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0176, loss_rpn_bbox: 0.0225, loss_cls: 0.0337, acc: 95.0840, loss_bbox: 0.1330, loss: 0.2069
+2025-01-20 17:46:49,471 - mmdet - INFO - Epoch [2][1400/1409]	lr: 5.000e-03, eta: 2:33:58, time: 0.301, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0186, loss_rpn_bbox: 0.0283, loss_cls: 0.0295, acc: 95.6826, loss_bbox: 0.1172, loss: 0.1936
+2025-01-20 17:47:24,419 - mmdet - INFO - Epoch [3][100/1409]	lr: 5.000e-03, eta: 2:33:22, time: 0.321, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0165, loss_rpn_bbox: 0.0265, loss_cls: 0.0304, acc: 95.4639, loss_bbox: 0.1192, loss: 0.1926
+2025-01-20 17:47:54,046 - mmdet - INFO - Epoch [3][200/1409]	lr: 5.000e-03, eta: 2:32:51, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0124, loss_rpn_bbox: 0.0202, loss_cls: 0.0301, acc: 95.5996, loss_bbox: 0.1198, loss: 0.1824
+2025-01-20 17:48:23,757 - mmdet - INFO - Epoch [3][300/1409]	lr: 5.000e-03, eta: 2:32:20, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0138, loss_rpn_bbox: 0.0195, loss_cls: 0.0299, acc: 95.6025, loss_bbox: 0.1176, loss: 0.1809
+2025-01-20 17:48:53,675 - mmdet - INFO - Epoch [3][400/1409]	lr: 5.000e-03, eta: 2:31:52, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0192, loss_rpn_bbox: 0.0285, loss_cls: 0.0319, acc: 95.2783, loss_bbox: 0.1306, loss: 0.2102
+2025-01-20 17:49:23,648 - mmdet - INFO - Epoch [3][500/1409]	lr: 5.000e-03, eta: 2:31:24, time: 0.300, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0126, loss_rpn_bbox: 0.0229, loss_cls: 0.0303, acc: 95.3398, loss_bbox: 0.1258, loss: 0.1917
+2025-01-20 17:49:53,510 - mmdet - INFO - Epoch [3][600/1409]	lr: 5.000e-03, eta: 2:30:55, time: 0.299, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0173, loss_rpn_bbox: 0.0245, loss_cls: 0.0311, acc: 95.3896, loss_bbox: 0.1250, loss: 0.1979
+2025-01-20 17:50:23,311 - mmdet - INFO - Epoch [3][700/1409]	lr: 5.000e-03, eta: 2:30:25, time: 0.298, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0156, loss_rpn_bbox: 0.0219, loss_cls: 0.0329, acc: 95.1611, loss_bbox: 0.1348, loss: 0.2052
+2025-01-20 17:50:53,076 - mmdet - INFO - Epoch [3][800/1409]	lr: 5.000e-03, eta: 2:29:55, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0159, loss_rpn_bbox: 0.0301, loss_cls: 0.0314, acc: 95.3594, loss_bbox: 0.1263, loss: 0.2036
+2025-01-20 17:51:22,993 - mmdet - INFO - Epoch [3][900/1409]	lr: 5.000e-03, eta: 2:29:26, time: 0.299, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0148, loss_rpn_bbox: 0.0245, loss_cls: 0.0307, acc: 95.3662, loss_bbox: 0.1238, loss: 0.1939
+2025-01-20 17:51:52,549 - mmdet - INFO - Epoch [3][1000/1409]	lr: 5.000e-03, eta: 2:28:54, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0157, loss_rpn_bbox: 0.0249, loss_cls: 0.0308, acc: 95.3594, loss_bbox: 0.1267, loss: 0.1981
+2025-01-20 17:52:22,382 - mmdet - INFO - Epoch [3][1100/1409]	lr: 5.000e-03, eta: 2:28:25, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0173, loss_rpn_bbox: 0.0254, loss_cls: 0.0325, acc: 95.0840, loss_bbox: 0.1299, loss: 0.2051
+2025-01-20 17:52:52,607 - mmdet - INFO - Epoch [3][1200/1409]	lr: 5.000e-03, eta: 2:27:59, time: 0.302, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0152, loss_rpn_bbox: 0.0235, loss_cls: 0.0311, acc: 95.3242, loss_bbox: 0.1251, loss: 0.1949
+2025-01-20 17:53:22,620 - mmdet - INFO - Epoch [3][1300/1409]	lr: 5.000e-03, eta: 2:27:30, time: 0.300, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0158, loss_rpn_bbox: 0.0259, loss_cls: 0.0302, acc: 95.5430, loss_bbox: 0.1190, loss: 0.1909
+2025-01-20 17:53:52,207 - mmdet - INFO - Epoch [3][1400/1409]	lr: 5.000e-03, eta: 2:26:59, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0154, loss_rpn_bbox: 0.0258, loss_cls: 0.0318, acc: 95.2939, loss_bbox: 0.1275, loss: 0.2004
+2025-01-20 17:54:26,874 - mmdet - INFO - Epoch [4][100/1409]	lr: 5.000e-03, eta: 2:26:22, time: 0.319, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0093, loss_rpn_bbox: 0.0238, loss_cls: 0.0258, acc: 96.0264, loss_bbox: 0.1077, loss: 0.1665
+2025-01-20 17:54:56,554 - mmdet - INFO - Epoch [4][200/1409]	lr: 5.000e-03, eta: 2:25:52, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0130, loss_rpn_bbox: 0.0229, loss_cls: 0.0333, acc: 94.8867, loss_bbox: 0.1368, loss: 0.2061
+2025-01-20 17:55:26,443 - mmdet - INFO - Epoch [4][300/1409]	lr: 5.000e-03, eta: 2:25:23, time: 0.299, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0115, loss_rpn_bbox: 0.0208, loss_cls: 0.0303, acc: 95.3906, loss_bbox: 0.1184, loss: 0.1810
+2025-01-20 17:55:55,983 - mmdet - INFO - Epoch [4][400/1409]	lr: 5.000e-03, eta: 2:24:51, time: 0.295, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0123, loss_rpn_bbox: 0.0279, loss_cls: 0.0293, acc: 95.5098, loss_bbox: 0.1218, loss: 0.1914
+2025-01-20 17:56:25,780 - mmdet - INFO - Epoch [4][500/1409]	lr: 5.000e-03, eta: 2:24:22, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0116, loss_rpn_bbox: 0.0218, loss_cls: 0.0304, acc: 95.2617, loss_bbox: 0.1218, loss: 0.1858
+2025-01-20 17:56:55,600 - mmdet - INFO - Epoch [4][600/1409]	lr: 5.000e-03, eta: 2:23:52, time: 0.298, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0116, loss_rpn_bbox: 0.0234, loss_cls: 0.0284, acc: 95.7295, loss_bbox: 0.1199, loss: 0.1832
+2025-01-20 17:57:25,596 - mmdet - INFO - Epoch [4][700/1409]	lr: 5.000e-03, eta: 2:23:24, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0152, loss_rpn_bbox: 0.0247, loss_cls: 0.0323, acc: 95.0361, loss_bbox: 0.1317, loss: 0.2040
+2025-01-20 17:57:55,621 - mmdet - INFO - Epoch [4][800/1409]	lr: 5.000e-03, eta: 2:22:55, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0104, loss_rpn_bbox: 0.0222, loss_cls: 0.0281, acc: 95.7119, loss_bbox: 0.1162, loss: 0.1769
+2025-01-20 17:58:25,714 - mmdet - INFO - Epoch [4][900/1409]	lr: 5.000e-03, eta: 2:22:27, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0144, loss_rpn_bbox: 0.0238, loss_cls: 0.0295, acc: 95.5273, loss_bbox: 0.1203, loss: 0.1880
+2025-01-20 17:58:55,377 - mmdet - INFO - Epoch [4][1000/1409]	lr: 5.000e-03, eta: 2:21:57, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0114, loss_rpn_bbox: 0.0200, loss_cls: 0.0270, acc: 95.6729, loss_bbox: 0.1092, loss: 0.1677
+2025-01-20 17:59:25,064 - mmdet - INFO - Epoch [4][1100/1409]	lr: 5.000e-03, eta: 2:21:26, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0127, loss_rpn_bbox: 0.0234, loss_cls: 0.0302, acc: 95.3203, loss_bbox: 0.1293, loss: 0.1957
+2025-01-20 17:59:54,633 - mmdet - INFO - Epoch [4][1200/1409]	lr: 5.000e-03, eta: 2:20:55, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0127, loss_rpn_bbox: 0.0224, loss_cls: 0.0292, acc: 95.5527, loss_bbox: 0.1174, loss: 0.1818
+2025-01-20 18:00:24,392 - mmdet - INFO - Epoch [4][1300/1409]	lr: 5.000e-03, eta: 2:20:26, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0142, loss_rpn_bbox: 0.0247, loss_cls: 0.0289, acc: 95.6748, loss_bbox: 0.1137, loss: 0.1815
+2025-01-20 18:00:54,090 - mmdet - INFO - Epoch [4][1400/1409]	lr: 5.000e-03, eta: 2:19:55, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0150, loss_rpn_bbox: 0.0215, loss_cls: 0.0289, acc: 95.5781, loss_bbox: 0.1143, loss: 0.1798
+2025-01-20 18:01:28,963 - mmdet - INFO - Epoch [5][100/1409]	lr: 5.000e-03, eta: 2:19:21, time: 0.320, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0098, loss_rpn_bbox: 0.0207, loss_cls: 0.0280, acc: 95.4795, loss_bbox: 0.1207, loss: 0.1791
+2025-01-20 18:01:58,647 - mmdet - INFO - Epoch [5][200/1409]	lr: 5.000e-03, eta: 2:18:51, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0109, loss_rpn_bbox: 0.0189, loss_cls: 0.0298, acc: 95.3301, loss_bbox: 0.1270, loss: 0.1866
+2025-01-20 18:02:28,247 - mmdet - INFO - Epoch [5][300/1409]	lr: 5.000e-03, eta: 2:18:20, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0097, loss_rpn_bbox: 0.0264, loss_cls: 0.0298, acc: 95.1006, loss_bbox: 0.1269, loss: 0.1928
+2025-01-20 18:02:57,860 - mmdet - INFO - Epoch [5][400/1409]	lr: 5.000e-03, eta: 2:17:49, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0097, loss_rpn_bbox: 0.0231, loss_cls: 0.0268, acc: 95.7637, loss_bbox: 0.1134, loss: 0.1731
+2025-01-20 18:03:27,638 - mmdet - INFO - Epoch [5][500/1409]	lr: 5.000e-03, eta: 2:17:20, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0085, loss_rpn_bbox: 0.0232, loss_cls: 0.0269, acc: 95.9102, loss_bbox: 0.1127, loss: 0.1713
+2025-01-20 18:03:57,280 - mmdet - INFO - Epoch [5][600/1409]	lr: 5.000e-03, eta: 2:16:49, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0101, loss_rpn_bbox: 0.0207, loss_cls: 0.0278, acc: 95.6914, loss_bbox: 0.1125, loss: 0.1711
+2025-01-20 18:04:27,166 - mmdet - INFO - Epoch [5][700/1409]	lr: 5.000e-03, eta: 2:16:20, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0110, loss_rpn_bbox: 0.0192, loss_cls: 0.0293, acc: 95.1738, loss_bbox: 0.1224, loss: 0.1819
+2025-01-20 18:04:57,013 - mmdet - INFO - Epoch [5][800/1409]	lr: 5.000e-03, eta: 2:15:51, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0132, loss_rpn_bbox: 0.0223, loss_cls: 0.0273, acc: 95.9053, loss_bbox: 0.1053, loss: 0.1681
+2025-01-20 18:05:27,261 - mmdet - INFO - Epoch [5][900/1409]	lr: 5.000e-03, eta: 2:15:23, time: 0.302, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0099, loss_rpn_bbox: 0.0246, loss_cls: 0.0248, acc: 96.1055, loss_bbox: 0.1070, loss: 0.1663
+2025-01-20 18:05:56,864 - mmdet - INFO - Epoch [5][1000/1409]	lr: 5.000e-03, eta: 2:14:52, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0117, loss_rpn_bbox: 0.0217, loss_cls: 0.0293, acc: 95.4189, loss_bbox: 0.1190, loss: 0.1818
+2025-01-20 18:06:26,499 - mmdet - INFO - Epoch [5][1100/1409]	lr: 5.000e-03, eta: 2:14:22, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0109, loss_rpn_bbox: 0.0214, loss_cls: 0.0294, acc: 95.4893, loss_bbox: 0.1249, loss: 0.1865
+2025-01-20 18:06:56,102 - mmdet - INFO - Epoch [5][1200/1409]	lr: 5.000e-03, eta: 2:13:52, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0102, loss_rpn_bbox: 0.0263, loss_cls: 0.0272, acc: 95.8193, loss_bbox: 0.1150, loss: 0.1788
+2025-01-20 18:07:26,083 - mmdet - INFO - Epoch [5][1300/1409]	lr: 5.000e-03, eta: 2:13:23, time: 0.300, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0107, loss_rpn_bbox: 0.0205, loss_cls: 0.0279, acc: 95.5391, loss_bbox: 0.1216, loss: 0.1806
+2025-01-20 18:07:55,677 - mmdet - INFO - Epoch [5][1400/1409]	lr: 5.000e-03, eta: 2:12:52, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0095, loss_rpn_bbox: 0.0203, loss_cls: 0.0319, acc: 94.9541, loss_bbox: 0.1384, loss: 0.2001
+2025-01-20 18:08:30,669 - mmdet - INFO - Epoch [6][100/1409]	lr: 5.000e-03, eta: 2:12:19, time: 0.322, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0089, loss_rpn_bbox: 0.0188, loss_cls: 0.0293, acc: 95.2314, loss_bbox: 0.1190, loss: 0.1759
+2025-01-20 18:09:00,298 - mmdet - INFO - Epoch [6][200/1409]	lr: 5.000e-03, eta: 2:11:49, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0080, loss_rpn_bbox: 0.0200, loss_cls: 0.0268, acc: 95.7734, loss_bbox: 0.1160, loss: 0.1708
+2025-01-20 18:09:30,008 - mmdet - INFO - Epoch [6][300/1409]	lr: 5.000e-03, eta: 2:11:19, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0089, loss_rpn_bbox: 0.0218, loss_cls: 0.0258, acc: 95.8740, loss_bbox: 0.1122, loss: 0.1687
+2025-01-20 18:09:59,584 - mmdet - INFO - Epoch [6][400/1409]	lr: 5.000e-03, eta: 2:10:48, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0101, loss_rpn_bbox: 0.0253, loss_cls: 0.0274, acc: 95.7119, loss_bbox: 0.1099, loss: 0.1726
+2025-01-20 18:10:29,547 - mmdet - INFO - Epoch [6][500/1409]	lr: 5.000e-03, eta: 2:10:19, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0097, loss_rpn_bbox: 0.0216, loss_cls: 0.0275, acc: 95.6270, loss_bbox: 0.1129, loss: 0.1717
+2025-01-20 18:10:59,391 - mmdet - INFO - Epoch [6][600/1409]	lr: 5.000e-03, eta: 2:09:50, time: 0.298, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0079, loss_rpn_bbox: 0.0250, loss_cls: 0.0278, acc: 95.4590, loss_bbox: 0.1161, loss: 0.1768
+2025-01-20 18:11:29,037 - mmdet - INFO - Epoch [6][700/1409]	lr: 5.000e-03, eta: 2:09:19, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0086, loss_rpn_bbox: 0.0176, loss_cls: 0.0275, acc: 95.6357, loss_bbox: 0.1151, loss: 0.1687
+2025-01-20 18:11:58,880 - mmdet - INFO - Epoch [6][800/1409]	lr: 5.000e-03, eta: 2:08:50, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0090, loss_rpn_bbox: 0.0227, loss_cls: 0.0272, acc: 95.6172, loss_bbox: 0.1137, loss: 0.1727
+2025-01-20 18:12:28,512 - mmdet - INFO - Epoch [6][900/1409]	lr: 5.000e-03, eta: 2:08:20, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0087, loss_rpn_bbox: 0.0222, loss_cls: 0.0254, acc: 96.0674, loss_bbox: 0.1131, loss: 0.1694
+2025-01-20 18:12:58,346 - mmdet - INFO - Epoch [6][1000/1409]	lr: 5.000e-03, eta: 2:07:50, time: 0.298, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0085, loss_rpn_bbox: 0.0201, loss_cls: 0.0233, acc: 96.3232, loss_bbox: 0.0968, loss: 0.1487
+2025-01-20 18:13:28,382 - mmdet - INFO - Epoch [6][1100/1409]	lr: 5.000e-03, eta: 2:07:21, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0092, loss_rpn_bbox: 0.0210, loss_cls: 0.0244, acc: 96.0596, loss_bbox: 0.1039, loss: 0.1586
+2025-01-20 18:13:57,917 - mmdet - INFO - Epoch [6][1200/1409]	lr: 5.000e-03, eta: 2:06:51, time: 0.295, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0099, loss_rpn_bbox: 0.0188, loss_cls: 0.0270, acc: 95.5820, loss_bbox: 0.1145, loss: 0.1702
+2025-01-20 18:14:27,630 - mmdet - INFO - Epoch [6][1300/1409]	lr: 5.000e-03, eta: 2:06:21, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0109, loss_rpn_bbox: 0.0200, loss_cls: 0.0281, acc: 95.6035, loss_bbox: 0.1183, loss: 0.1773
+2025-01-20 18:14:57,524 - mmdet - INFO - Epoch [6][1400/1409]	lr: 5.000e-03, eta: 2:05:51, time: 0.299, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0096, loss_rpn_bbox: 0.0242, loss_cls: 0.0297, acc: 95.1250, loss_bbox: 0.1244, loss: 0.1879
+2025-01-20 18:15:00,266 - mmdet - INFO - Saving checkpoint at 6 epochs
+2025-01-20 18:15:52,087 - mmdet - INFO - Evaluating bbox...
+2025-01-20 18:15:55,657 - mmdet - INFO - 
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.436
+ Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=1000 ] = 0.608
+ Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=1000 ] = 0.464
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=1000 ] = 0.075
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=1000 ] = 0.084
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=1000 ] = 0.438
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.632
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=300 ] = 0.632
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=1000 ] = 0.632
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=1000 ] = 0.195
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=1000 ] = 0.278
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=1000 ] = 0.646
+
+2025-01-20 18:15:55,721 - mmdet - INFO - Exp name: faster_rcnn_cfg.py
+2025-01-20 18:15:55,721 - mmdet - INFO - Epoch(val) [6][810]	bbox_mAP: 0.4360, bbox_mAP_50: 0.6080, bbox_mAP_75: 0.4640, bbox_mAP_s: 0.0750, bbox_mAP_m: 0.0840, bbox_mAP_l: 0.4380, bbox_mAP_copypaste: 0.436 0.608 0.464 0.075 0.084 0.438
+2025-01-20 18:16:27,771 - mmdet - INFO - Epoch [7][100/1409]	lr: 5.000e-03, eta: 2:05:18, time: 0.320, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0063, loss_rpn_bbox: 0.0182, loss_cls: 0.0231, acc: 96.2207, loss_bbox: 0.1023, loss: 0.1499
+2025-01-20 18:16:57,357 - mmdet - INFO - Epoch [7][200/1409]	lr: 5.000e-03, eta: 2:04:48, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0066, loss_rpn_bbox: 0.0190, loss_cls: 0.0250, acc: 95.9551, loss_bbox: 0.1039, loss: 0.1545
+2025-01-20 18:17:26,993 - mmdet - INFO - Epoch [7][300/1409]	lr: 5.000e-03, eta: 2:04:17, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0088, loss_rpn_bbox: 0.0207, loss_cls: 0.0247, acc: 95.8057, loss_bbox: 0.1056, loss: 0.1597
+2025-01-20 18:17:56,746 - mmdet - INFO - Epoch [7][400/1409]	lr: 5.000e-03, eta: 2:03:48, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0089, loss_rpn_bbox: 0.0231, loss_cls: 0.0262, acc: 95.5977, loss_bbox: 0.1168, loss: 0.1751
+2025-01-20 18:18:26,791 - mmdet - INFO - Epoch [7][500/1409]	lr: 5.000e-03, eta: 2:03:19, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0078, loss_rpn_bbox: 0.0219, loss_cls: 0.0241, acc: 96.0645, loss_bbox: 0.1059, loss: 0.1597
+2025-01-20 18:18:56,432 - mmdet - INFO - Epoch [7][600/1409]	lr: 5.000e-03, eta: 2:02:49, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0085, loss_rpn_bbox: 0.0197, loss_cls: 0.0266, acc: 95.6123, loss_bbox: 0.1188, loss: 0.1736
+2025-01-20 18:19:26,151 - mmdet - INFO - Epoch [7][700/1409]	lr: 5.000e-03, eta: 2:02:19, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0091, loss_rpn_bbox: 0.0223, loss_cls: 0.0261, acc: 95.7764, loss_bbox: 0.1053, loss: 0.1628
+2025-01-20 18:19:55,820 - mmdet - INFO - Epoch [7][800/1409]	lr: 5.000e-03, eta: 2:01:49, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0072, loss_rpn_bbox: 0.0182, loss_cls: 0.0242, acc: 95.9580, loss_bbox: 0.1062, loss: 0.1558
+2025-01-20 18:20:25,479 - mmdet - INFO - Epoch [7][900/1409]	lr: 5.000e-03, eta: 2:01:19, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0079, loss_rpn_bbox: 0.0231, loss_cls: 0.0258, acc: 95.7373, loss_bbox: 0.1057, loss: 0.1625
+2025-01-20 18:20:55,279 - mmdet - INFO - Epoch [7][1000/1409]	lr: 5.000e-03, eta: 2:00:49, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0088, loss_rpn_bbox: 0.0185, loss_cls: 0.0278, acc: 95.4600, loss_bbox: 0.1161, loss: 0.1713
+2025-01-20 18:21:25,114 - mmdet - INFO - Epoch [7][1100/1409]	lr: 5.000e-03, eta: 2:00:19, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0069, loss_rpn_bbox: 0.0211, loss_cls: 0.0239, acc: 96.1064, loss_bbox: 0.1076, loss: 0.1595
+2025-01-20 18:21:55,096 - mmdet - INFO - Epoch [7][1200/1409]	lr: 5.000e-03, eta: 1:59:50, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0089, loss_rpn_bbox: 0.0196, loss_cls: 0.0243, acc: 96.0879, loss_bbox: 0.1050, loss: 0.1579
+2025-01-20 18:22:24,975 - mmdet - INFO - Epoch [7][1300/1409]	lr: 5.000e-03, eta: 1:59:21, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0090, loss_rpn_bbox: 0.0196, loss_cls: 0.0270, acc: 95.6260, loss_bbox: 0.1180, loss: 0.1736
+2025-01-20 18:22:54,727 - mmdet - INFO - Epoch [7][1400/1409]	lr: 5.000e-03, eta: 1:58:51, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0085, loss_rpn_bbox: 0.0221, loss_cls: 0.0249, acc: 96.1465, loss_bbox: 0.1098, loss: 0.1653
+2025-01-20 18:23:29,796 - mmdet - INFO - Epoch [8][100/1409]	lr: 5.000e-03, eta: 1:58:18, time: 0.322, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0060, loss_rpn_bbox: 0.0216, loss_cls: 0.0237, acc: 96.1006, loss_bbox: 0.1012, loss: 0.1525
+2025-01-20 18:23:59,449 - mmdet - INFO - Epoch [8][200/1409]	lr: 5.000e-03, eta: 1:57:48, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0084, loss_rpn_bbox: 0.0237, loss_cls: 0.0251, acc: 95.8926, loss_bbox: 0.1082, loss: 0.1654
+2025-01-20 18:24:29,284 - mmdet - INFO - Epoch [8][300/1409]	lr: 5.000e-03, eta: 1:57:18, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0061, loss_rpn_bbox: 0.0192, loss_cls: 0.0242, acc: 95.9961, loss_bbox: 0.1093, loss: 0.1589
+2025-01-20 18:24:58,897 - mmdet - INFO - Epoch [8][400/1409]	lr: 5.000e-03, eta: 1:56:48, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0068, loss_rpn_bbox: 0.0196, loss_cls: 0.0245, acc: 95.9512, loss_bbox: 0.0996, loss: 0.1504
+2025-01-20 18:25:28,538 - mmdet - INFO - Epoch [8][500/1409]	lr: 5.000e-03, eta: 1:56:18, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0066, loss_rpn_bbox: 0.0182, loss_cls: 0.0219, acc: 96.3438, loss_bbox: 0.1023, loss: 0.1490
+2025-01-20 18:25:58,200 - mmdet - INFO - Epoch [8][600/1409]	lr: 5.000e-03, eta: 1:55:48, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0064, loss_rpn_bbox: 0.0171, loss_cls: 0.0227, acc: 96.0938, loss_bbox: 0.1033, loss: 0.1495
+2025-01-20 18:26:28,024 - mmdet - INFO - Epoch [8][700/1409]	lr: 5.000e-03, eta: 1:55:19, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0071, loss_rpn_bbox: 0.0168, loss_cls: 0.0235, acc: 96.2148, loss_bbox: 0.0989, loss: 0.1462
+2025-01-20 18:26:58,001 - mmdet - INFO - Epoch [8][800/1409]	lr: 5.000e-03, eta: 1:54:49, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0071, loss_rpn_bbox: 0.0229, loss_cls: 0.0219, acc: 96.2764, loss_bbox: 0.1059, loss: 0.1578
+2025-01-20 18:27:28,096 - mmdet - INFO - Epoch [8][900/1409]	lr: 5.000e-03, eta: 1:54:20, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0071, loss_rpn_bbox: 0.0164, loss_cls: 0.0213, acc: 96.5068, loss_bbox: 0.0989, loss: 0.1437
+2025-01-20 18:27:58,176 - mmdet - INFO - Epoch [8][1000/1409]	lr: 5.000e-03, eta: 1:53:51, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0063, loss_rpn_bbox: 0.0207, loss_cls: 0.0246, acc: 95.9033, loss_bbox: 0.1088, loss: 0.1604
+2025-01-20 18:28:28,295 - mmdet - INFO - Epoch [8][1100/1409]	lr: 5.000e-03, eta: 1:53:22, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0076, loss_rpn_bbox: 0.0212, loss_cls: 0.0250, acc: 96.1523, loss_bbox: 0.1030, loss: 0.1569
+2025-01-20 18:28:58,555 - mmdet - INFO - Epoch [8][1200/1409]	lr: 5.000e-03, eta: 1:52:54, time: 0.303, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0074, loss_rpn_bbox: 0.0206, loss_cls: 0.0240, acc: 96.0645, loss_bbox: 0.1081, loss: 0.1601
+2025-01-20 18:29:28,429 - mmdet - INFO - Epoch [8][1300/1409]	lr: 5.000e-03, eta: 1:52:24, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0073, loss_rpn_bbox: 0.0183, loss_cls: 0.0240, acc: 96.0439, loss_bbox: 0.1033, loss: 0.1530
+2025-01-20 18:29:58,254 - mmdet - INFO - Epoch [8][1400/1409]	lr: 5.000e-03, eta: 1:51:54, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0068, loss_rpn_bbox: 0.0209, loss_cls: 0.0247, acc: 95.8545, loss_bbox: 0.1084, loss: 0.1609
+2025-01-20 18:30:33,243 - mmdet - INFO - Epoch [9][100/1409]	lr: 5.000e-03, eta: 1:51:21, time: 0.322, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0064, loss_rpn_bbox: 0.0177, loss_cls: 0.0239, acc: 96.0781, loss_bbox: 0.0993, loss: 0.1472
+2025-01-20 18:31:03,770 - mmdet - INFO - Epoch [9][200/1409]	lr: 5.000e-03, eta: 1:50:53, time: 0.305, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0061, loss_rpn_bbox: 0.0205, loss_cls: 0.0234, acc: 95.9619, loss_bbox: 0.1084, loss: 0.1583
+2025-01-20 18:31:34,090 - mmdet - INFO - Epoch [9][300/1409]	lr: 5.000e-03, eta: 1:50:24, time: 0.303, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0069, loss_rpn_bbox: 0.0215, loss_cls: 0.0213, acc: 96.4365, loss_bbox: 0.0941, loss: 0.1438
+2025-01-20 18:32:03,978 - mmdet - INFO - Epoch [9][400/1409]	lr: 5.000e-03, eta: 1:49:55, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0064, loss_rpn_bbox: 0.0178, loss_cls: 0.0225, acc: 96.2207, loss_bbox: 0.1014, loss: 0.1482
+2025-01-20 18:32:34,136 - mmdet - INFO - Epoch [9][500/1409]	lr: 5.000e-03, eta: 1:49:26, time: 0.302, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0064, loss_rpn_bbox: 0.0199, loss_cls: 0.0228, acc: 96.1113, loss_bbox: 0.1026, loss: 0.1517
+2025-01-20 18:33:03,992 - mmdet - INFO - Epoch [9][600/1409]	lr: 5.000e-03, eta: 1:48:56, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0060, loss_rpn_bbox: 0.0210, loss_cls: 0.0228, acc: 96.2080, loss_bbox: 0.1020, loss: 0.1519
+2025-01-20 18:33:33,879 - mmdet - INFO - Epoch [9][700/1409]	lr: 5.000e-03, eta: 1:48:26, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0069, loss_rpn_bbox: 0.0189, loss_cls: 0.0255, acc: 95.6953, loss_bbox: 0.1156, loss: 0.1669
+2025-01-20 18:34:03,686 - mmdet - INFO - Epoch [9][800/1409]	lr: 5.000e-03, eta: 1:47:57, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0064, loss_rpn_bbox: 0.0185, loss_cls: 0.0219, acc: 96.4082, loss_bbox: 0.0939, loss: 0.1408
+2025-01-20 18:34:33,693 - mmdet - INFO - Epoch [9][900/1409]	lr: 5.000e-03, eta: 1:47:27, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0074, loss_rpn_bbox: 0.0204, loss_cls: 0.0214, acc: 96.6133, loss_bbox: 0.0901, loss: 0.1394
+2025-01-20 18:35:03,404 - mmdet - INFO - Epoch [9][1000/1409]	lr: 5.000e-03, eta: 1:46:57, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0083, loss_rpn_bbox: 0.0188, loss_cls: 0.0239, acc: 96.0176, loss_bbox: 0.1038, loss: 0.1548
+2025-01-20 18:35:33,106 - mmdet - INFO - Epoch [9][1100/1409]	lr: 5.000e-03, eta: 1:46:27, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0071, loss_rpn_bbox: 0.0220, loss_cls: 0.0256, acc: 95.5898, loss_bbox: 0.1143, loss: 0.1691
+2025-01-20 18:36:02,805 - mmdet - INFO - Epoch [9][1200/1409]	lr: 5.000e-03, eta: 1:45:57, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0063, loss_rpn_bbox: 0.0154, loss_cls: 0.0224, acc: 96.2266, loss_bbox: 0.1001, loss: 0.1443
+2025-01-20 18:36:32,796 - mmdet - INFO - Epoch [9][1300/1409]	lr: 5.000e-03, eta: 1:45:28, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0063, loss_rpn_bbox: 0.0186, loss_cls: 0.0226, acc: 96.1895, loss_bbox: 0.1011, loss: 0.1487
+2025-01-20 18:37:02,657 - mmdet - INFO - Epoch [9][1400/1409]	lr: 5.000e-03, eta: 1:44:58, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0058, loss_rpn_bbox: 0.0169, loss_cls: 0.0206, acc: 96.6035, loss_bbox: 0.0946, loss: 0.1379
+2025-01-20 18:37:37,388 - mmdet - INFO - Epoch [10][100/1409]	lr: 5.000e-03, eta: 1:44:25, time: 0.319, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0053, loss_rpn_bbox: 0.0166, loss_cls: 0.0216, acc: 96.5781, loss_bbox: 0.0957, loss: 0.1392
+2025-01-20 18:38:07,421 - mmdet - INFO - Epoch [10][200/1409]	lr: 5.000e-03, eta: 1:43:56, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0062, loss_rpn_bbox: 0.0183, loss_cls: 0.0215, acc: 96.2842, loss_bbox: 0.0990, loss: 0.1449
+2025-01-20 18:38:37,404 - mmdet - INFO - Epoch [10][300/1409]	lr: 5.000e-03, eta: 1:43:26, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0049, loss_rpn_bbox: 0.0164, loss_cls: 0.0217, acc: 96.3145, loss_bbox: 0.1023, loss: 0.1453
+2025-01-20 18:39:07,282 - mmdet - INFO - Epoch [10][400/1409]	lr: 5.000e-03, eta: 1:42:56, time: 0.299, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0058, loss_rpn_bbox: 0.0201, loss_cls: 0.0196, acc: 96.6211, loss_bbox: 0.0895, loss: 0.1350
+2025-01-20 18:39:37,137 - mmdet - INFO - Epoch [10][500/1409]	lr: 5.000e-03, eta: 1:42:27, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0055, loss_rpn_bbox: 0.0170, loss_cls: 0.0218, acc: 96.3262, loss_bbox: 0.0934, loss: 0.1378
+2025-01-20 18:40:06,867 - mmdet - INFO - Epoch [10][600/1409]	lr: 5.000e-03, eta: 1:41:57, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0052, loss_rpn_bbox: 0.0162, loss_cls: 0.0220, acc: 96.1445, loss_bbox: 0.1013, loss: 0.1447
+2025-01-20 18:40:36,404 - mmdet - INFO - Epoch [10][700/1409]	lr: 5.000e-03, eta: 1:41:27, time: 0.295, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0056, loss_rpn_bbox: 0.0180, loss_cls: 0.0212, acc: 96.4609, loss_bbox: 0.0974, loss: 0.1423
+2025-01-20 18:41:06,132 - mmdet - INFO - Epoch [10][800/1409]	lr: 5.000e-03, eta: 1:40:57, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0052, loss_rpn_bbox: 0.0205, loss_cls: 0.0223, acc: 96.2139, loss_bbox: 0.1054, loss: 0.1534
+2025-01-20 18:41:36,143 - mmdet - INFO - Epoch [10][900/1409]	lr: 5.000e-03, eta: 1:40:27, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0052, loss_rpn_bbox: 0.0211, loss_cls: 0.0204, acc: 96.5859, loss_bbox: 0.0951, loss: 0.1418
+2025-01-20 18:42:06,171 - mmdet - INFO - Epoch [10][1000/1409]	lr: 5.000e-03, eta: 1:39:58, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0073, loss_rpn_bbox: 0.0190, loss_cls: 0.0207, acc: 96.5605, loss_bbox: 0.0887, loss: 0.1357
+2025-01-20 18:42:36,132 - mmdet - INFO - Epoch [10][1100/1409]	lr: 5.000e-03, eta: 1:39:28, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0053, loss_rpn_bbox: 0.0196, loss_cls: 0.0198, acc: 96.6738, loss_bbox: 0.0908, loss: 0.1355
+2025-01-20 18:43:06,272 - mmdet - INFO - Epoch [10][1200/1409]	lr: 5.000e-03, eta: 1:38:59, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0093, loss_rpn_bbox: 0.0183, loss_cls: 0.0247, acc: 95.9248, loss_bbox: 0.1040, loss: 0.1563
+2025-01-20 18:43:36,203 - mmdet - INFO - Epoch [10][1300/1409]	lr: 5.000e-03, eta: 1:38:29, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0072, loss_rpn_bbox: 0.0195, loss_cls: 0.0227, acc: 96.1787, loss_bbox: 0.1008, loss: 0.1501
+2025-01-20 18:44:05,832 - mmdet - INFO - Epoch [10][1400/1409]	lr: 5.000e-03, eta: 1:37:59, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0047, loss_rpn_bbox: 0.0231, loss_cls: 0.0197, acc: 96.7871, loss_bbox: 0.0888, loss: 0.1363
+2025-01-20 18:44:40,724 - mmdet - INFO - Epoch [11][100/1409]	lr: 5.000e-03, eta: 1:37:26, time: 0.321, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0056, loss_rpn_bbox: 0.0189, loss_cls: 0.0206, acc: 96.3652, loss_bbox: 0.0934, loss: 0.1385
+2025-01-20 18:45:10,346 - mmdet - INFO - Epoch [11][200/1409]	lr: 5.000e-03, eta: 1:36:56, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0049, loss_rpn_bbox: 0.0161, loss_cls: 0.0203, acc: 96.4580, loss_bbox: 0.0954, loss: 0.1367
+2025-01-20 18:45:40,124 - mmdet - INFO - Epoch [11][300/1409]	lr: 5.000e-03, eta: 1:36:27, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0068, loss_rpn_bbox: 0.0207, loss_cls: 0.0195, acc: 96.7354, loss_bbox: 0.0896, loss: 0.1367
+2025-01-20 18:46:09,981 - mmdet - INFO - Epoch [11][400/1409]	lr: 5.000e-03, eta: 1:35:57, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0051, loss_rpn_bbox: 0.0187, loss_cls: 0.0205, acc: 96.4453, loss_bbox: 0.0890, loss: 0.1333
+2025-01-20 18:46:40,029 - mmdet - INFO - Epoch [11][500/1409]	lr: 5.000e-03, eta: 1:35:27, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0047, loss_rpn_bbox: 0.0158, loss_cls: 0.0178, acc: 97.0186, loss_bbox: 0.0851, loss: 0.1235
+2025-01-20 18:47:09,947 - mmdet - INFO - Epoch [11][600/1409]	lr: 5.000e-03, eta: 1:34:58, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0055, loss_rpn_bbox: 0.0173, loss_cls: 0.0194, acc: 96.5908, loss_bbox: 0.0919, loss: 0.1341
+2025-01-20 18:47:39,766 - mmdet - INFO - Epoch [11][700/1409]	lr: 5.000e-03, eta: 1:34:28, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0063, loss_rpn_bbox: 0.0202, loss_cls: 0.0206, acc: 96.6562, loss_bbox: 0.0989, loss: 0.1461
+2025-01-20 18:48:09,611 - mmdet - INFO - Epoch [11][800/1409]	lr: 5.000e-03, eta: 1:33:58, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0058, loss_rpn_bbox: 0.0189, loss_cls: 0.0197, acc: 96.6846, loss_bbox: 0.0882, loss: 0.1326
+2025-01-20 18:48:39,682 - mmdet - INFO - Epoch [11][900/1409]	lr: 5.000e-03, eta: 1:33:29, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0068, loss_rpn_bbox: 0.0193, loss_cls: 0.0223, acc: 96.3193, loss_bbox: 0.1006, loss: 0.1490
+2025-01-20 18:49:09,586 - mmdet - INFO - Epoch [11][1000/1409]	lr: 5.000e-03, eta: 1:32:59, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0055, loss_rpn_bbox: 0.0160, loss_cls: 0.0209, acc: 96.5527, loss_bbox: 0.0989, loss: 0.1414
+2025-01-20 18:49:39,517 - mmdet - INFO - Epoch [11][1100/1409]	lr: 5.000e-03, eta: 1:32:30, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0056, loss_rpn_bbox: 0.0152, loss_cls: 0.0216, acc: 96.4727, loss_bbox: 0.0922, loss: 0.1346
+2025-01-20 18:50:09,382 - mmdet - INFO - Epoch [11][1200/1409]	lr: 5.000e-03, eta: 1:32:00, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0050, loss_rpn_bbox: 0.0173, loss_cls: 0.0182, acc: 96.9805, loss_bbox: 0.0843, loss: 0.1249
+2025-01-20 18:50:39,412 - mmdet - INFO - Epoch [11][1300/1409]	lr: 5.000e-03, eta: 1:31:30, time: 0.300, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0055, loss_rpn_bbox: 0.0196, loss_cls: 0.0190, acc: 96.7266, loss_bbox: 0.0872, loss: 0.1313
+2025-01-20 18:51:09,059 - mmdet - INFO - Epoch [11][1400/1409]	lr: 5.000e-03, eta: 1:31:00, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0044, loss_rpn_bbox: 0.0188, loss_cls: 0.0202, acc: 96.6240, loss_bbox: 0.0981, loss: 0.1415
+2025-01-20 18:51:44,416 - mmdet - INFO - Epoch [12][100/1409]	lr: 5.000e-03, eta: 1:30:28, time: 0.326, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0046, loss_rpn_bbox: 0.0186, loss_cls: 0.0183, acc: 96.9521, loss_bbox: 0.0872, loss: 0.1288
+2025-01-20 18:52:14,303 - mmdet - INFO - Epoch [12][200/1409]	lr: 5.000e-03, eta: 1:29:58, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0066, loss_rpn_bbox: 0.0193, loss_cls: 0.0215, acc: 96.2725, loss_bbox: 0.0990, loss: 0.1464
+2025-01-20 18:52:44,782 - mmdet - INFO - Epoch [12][300/1409]	lr: 5.000e-03, eta: 1:29:29, time: 0.305, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0047, loss_rpn_bbox: 0.0184, loss_cls: 0.0191, acc: 96.7256, loss_bbox: 0.0907, loss: 0.1329
+2025-01-20 18:53:14,821 - mmdet - INFO - Epoch [12][400/1409]	lr: 5.000e-03, eta: 1:29:00, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0053, loss_rpn_bbox: 0.0188, loss_cls: 0.0210, acc: 96.4873, loss_bbox: 0.1002, loss: 0.1453
+2025-01-20 18:53:44,945 - mmdet - INFO - Epoch [12][500/1409]	lr: 5.000e-03, eta: 1:28:30, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0037, loss_rpn_bbox: 0.0166, loss_cls: 0.0181, acc: 96.9365, loss_bbox: 0.0839, loss: 0.1223
+2025-01-20 18:54:14,986 - mmdet - INFO - Epoch [12][600/1409]	lr: 5.000e-03, eta: 1:28:01, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0053, loss_rpn_bbox: 0.0175, loss_cls: 0.0191, acc: 96.8955, loss_bbox: 0.0907, loss: 0.1327
+2025-01-20 18:54:44,783 - mmdet - INFO - Epoch [12][700/1409]	lr: 5.000e-03, eta: 1:27:31, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0053, loss_rpn_bbox: 0.0154, loss_cls: 0.0191, acc: 96.8271, loss_bbox: 0.0904, loss: 0.1302
+2025-01-20 18:55:14,870 - mmdet - INFO - Epoch [12][800/1409]	lr: 5.000e-03, eta: 1:27:01, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0044, loss_rpn_bbox: 0.0213, loss_cls: 0.0183, acc: 96.8604, loss_bbox: 0.0845, loss: 0.1285
+2025-01-20 18:55:44,910 - mmdet - INFO - Epoch [12][900/1409]	lr: 5.000e-03, eta: 1:26:32, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0053, loss_rpn_bbox: 0.0168, loss_cls: 0.0175, acc: 97.2549, loss_bbox: 0.0785, loss: 0.1181
+2025-01-20 18:56:14,835 - mmdet - INFO - Epoch [12][1000/1409]	lr: 5.000e-03, eta: 1:26:02, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0061, loss_rpn_bbox: 0.0187, loss_cls: 0.0191, acc: 96.7178, loss_bbox: 0.0939, loss: 0.1377
+2025-01-20 18:56:44,705 - mmdet - INFO - Epoch [12][1100/1409]	lr: 5.000e-03, eta: 1:25:32, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0049, loss_rpn_bbox: 0.0178, loss_cls: 0.0195, acc: 96.5723, loss_bbox: 0.0946, loss: 0.1368
+2025-01-20 18:57:14,525 - mmdet - INFO - Epoch [12][1200/1409]	lr: 5.000e-03, eta: 1:25:03, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0050, loss_rpn_bbox: 0.0172, loss_cls: 0.0215, acc: 96.2637, loss_bbox: 0.0969, loss: 0.1405
+2025-01-20 18:57:44,535 - mmdet - INFO - Epoch [12][1300/1409]	lr: 5.000e-03, eta: 1:24:33, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0054, loss_rpn_bbox: 0.0140, loss_cls: 0.0210, acc: 96.3760, loss_bbox: 0.0922, loss: 0.1325
+2025-01-20 18:58:14,705 - mmdet - INFO - Epoch [12][1400/1409]	lr: 5.000e-03, eta: 1:24:03, time: 0.302, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0061, loss_rpn_bbox: 0.0169, loss_cls: 0.0198, acc: 96.6318, loss_bbox: 0.0892, loss: 0.1320
+2025-01-20 18:58:17,476 - mmdet - INFO - Saving checkpoint at 12 epochs
+2025-01-20 18:59:08,690 - mmdet - INFO - Evaluating bbox...
+2025-01-20 18:59:11,626 - mmdet - INFO - 
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.472
+ Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=1000 ] = 0.647
+ Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=1000 ] = 0.508
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=1000 ] = 0.113
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=1000 ] = 0.107
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=1000 ] = 0.468
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.646
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=300 ] = 0.646
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=1000 ] = 0.646
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=1000 ] = 0.217
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=1000 ] = 0.311
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=1000 ] = 0.659
+
+2025-01-20 18:59:11,670 - mmdet - INFO - Exp name: faster_rcnn_cfg.py
+2025-01-20 18:59:11,670 - mmdet - INFO - Epoch(val) [12][810]	bbox_mAP: 0.4720, bbox_mAP_50: 0.6470, bbox_mAP_75: 0.5080, bbox_mAP_s: 0.1130, bbox_mAP_m: 0.1070, bbox_mAP_l: 0.4680, bbox_mAP_copypaste: 0.472 0.647 0.508 0.113 0.107 0.468
+2025-01-20 18:59:43,845 - mmdet - INFO - Epoch [13][100/1409]	lr: 5.000e-03, eta: 1:23:31, time: 0.322, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0041, loss_rpn_bbox: 0.0162, loss_cls: 0.0170, acc: 97.2305, loss_bbox: 0.0846, loss: 0.1219
+2025-01-20 19:00:13,500 - mmdet - INFO - Epoch [13][200/1409]	lr: 5.000e-03, eta: 1:23:01, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0031, loss_rpn_bbox: 0.0174, loss_cls: 0.0149, acc: 97.4229, loss_bbox: 0.0721, loss: 0.1075
+2025-01-20 19:00:43,413 - mmdet - INFO - Epoch [13][300/1409]	lr: 5.000e-03, eta: 1:22:31, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0038, loss_rpn_bbox: 0.0165, loss_cls: 0.0169, acc: 97.1270, loss_bbox: 0.0844, loss: 0.1216
+2025-01-20 19:01:13,455 - mmdet - INFO - Epoch [13][400/1409]	lr: 5.000e-03, eta: 1:22:01, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0048, loss_rpn_bbox: 0.0186, loss_cls: 0.0166, acc: 97.2783, loss_bbox: 0.0787, loss: 0.1187
+2025-01-20 19:01:43,671 - mmdet - INFO - Epoch [13][500/1409]	lr: 5.000e-03, eta: 1:21:32, time: 0.302, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0043, loss_rpn_bbox: 0.0167, loss_cls: 0.0193, acc: 96.7012, loss_bbox: 0.0850, loss: 0.1253
+2025-01-20 19:02:13,424 - mmdet - INFO - Epoch [13][600/1409]	lr: 5.000e-03, eta: 1:21:02, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0042, loss_rpn_bbox: 0.0161, loss_cls: 0.0195, acc: 96.7275, loss_bbox: 0.0912, loss: 0.1310
+2025-01-20 19:02:43,158 - mmdet - INFO - Epoch [13][700/1409]	lr: 5.000e-03, eta: 1:20:32, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0054, loss_rpn_bbox: 0.0191, loss_cls: 0.0189, acc: 96.8115, loss_bbox: 0.0907, loss: 0.1341
+2025-01-20 19:03:13,093 - mmdet - INFO - Epoch [13][800/1409]	lr: 5.000e-03, eta: 1:20:02, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0038, loss_rpn_bbox: 0.0161, loss_cls: 0.0178, acc: 96.9668, loss_bbox: 0.0816, loss: 0.1193
+2025-01-20 19:03:42,873 - mmdet - INFO - Epoch [13][900/1409]	lr: 5.000e-03, eta: 1:19:33, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0045, loss_rpn_bbox: 0.0188, loss_cls: 0.0180, acc: 97.0225, loss_bbox: 0.0874, loss: 0.1287
+2025-01-20 19:04:12,823 - mmdet - INFO - Epoch [13][1000/1409]	lr: 5.000e-03, eta: 1:19:03, time: 0.299, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0049, loss_rpn_bbox: 0.0183, loss_cls: 0.0197, acc: 96.6602, loss_bbox: 0.0943, loss: 0.1373
+2025-01-20 19:04:42,752 - mmdet - INFO - Epoch [13][1100/1409]	lr: 5.000e-03, eta: 1:18:33, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0047, loss_rpn_bbox: 0.0179, loss_cls: 0.0193, acc: 96.7842, loss_bbox: 0.0908, loss: 0.1328
+2025-01-20 19:05:12,501 - mmdet - INFO - Epoch [13][1200/1409]	lr: 5.000e-03, eta: 1:18:03, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0058, loss_rpn_bbox: 0.0144, loss_cls: 0.0205, acc: 96.5381, loss_bbox: 0.0904, loss: 0.1312
+2025-01-20 19:05:42,341 - mmdet - INFO - Epoch [13][1300/1409]	lr: 5.000e-03, eta: 1:17:33, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0053, loss_rpn_bbox: 0.0187, loss_cls: 0.0203, acc: 96.5947, loss_bbox: 0.0931, loss: 0.1375
+2025-01-20 19:06:12,183 - mmdet - INFO - Epoch [13][1400/1409]	lr: 5.000e-03, eta: 1:17:04, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0042, loss_rpn_bbox: 0.0174, loss_cls: 0.0176, acc: 96.9424, loss_bbox: 0.0889, loss: 0.1281
+2025-01-20 19:06:47,097 - mmdet - INFO - Epoch [14][100/1409]	lr: 5.000e-03, eta: 1:16:31, time: 0.322, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0057, loss_rpn_bbox: 0.0172, loss_cls: 0.0161, acc: 97.3936, loss_bbox: 0.0735, loss: 0.1126
+2025-01-20 19:07:17,249 - mmdet - INFO - Epoch [14][200/1409]	lr: 5.000e-03, eta: 1:16:01, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0040, loss_rpn_bbox: 0.0176, loss_cls: 0.0179, acc: 97.0186, loss_bbox: 0.0874, loss: 0.1268
+2025-01-20 19:07:47,198 - mmdet - INFO - Epoch [14][300/1409]	lr: 5.000e-03, eta: 1:15:32, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0040, loss_rpn_bbox: 0.0176, loss_cls: 0.0169, acc: 97.1660, loss_bbox: 0.0859, loss: 0.1243
+2025-01-20 19:08:17,082 - mmdet - INFO - Epoch [14][400/1409]	lr: 5.000e-03, eta: 1:15:02, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0045, loss_rpn_bbox: 0.0163, loss_cls: 0.0184, acc: 96.8691, loss_bbox: 0.0865, loss: 0.1256
+2025-01-20 19:08:47,005 - mmdet - INFO - Epoch [14][500/1409]	lr: 5.000e-03, eta: 1:14:32, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0051, loss_rpn_bbox: 0.0183, loss_cls: 0.0192, acc: 96.6846, loss_bbox: 0.0900, loss: 0.1325
+2025-01-20 19:09:17,191 - mmdet - INFO - Epoch [14][600/1409]	lr: 5.000e-03, eta: 1:14:03, time: 0.302, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0046, loss_rpn_bbox: 0.0173, loss_cls: 0.0172, acc: 97.0391, loss_bbox: 0.0838, loss: 0.1229
+2025-01-20 19:09:47,196 - mmdet - INFO - Epoch [14][700/1409]	lr: 5.000e-03, eta: 1:13:33, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0045, loss_rpn_bbox: 0.0169, loss_cls: 0.0193, acc: 96.6191, loss_bbox: 0.0909, loss: 0.1317
+2025-01-20 19:10:17,009 - mmdet - INFO - Epoch [14][800/1409]	lr: 5.000e-03, eta: 1:13:03, time: 0.298, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0044, loss_rpn_bbox: 0.0153, loss_cls: 0.0165, acc: 97.1367, loss_bbox: 0.0787, loss: 0.1149
+2025-01-20 19:10:46,739 - mmdet - INFO - Epoch [14][900/1409]	lr: 5.000e-03, eta: 1:12:33, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0046, loss_rpn_bbox: 0.0166, loss_cls: 0.0191, acc: 96.8545, loss_bbox: 0.0930, loss: 0.1333
+2025-01-20 19:11:16,649 - mmdet - INFO - Epoch [14][1000/1409]	lr: 5.000e-03, eta: 1:12:03, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0055, loss_rpn_bbox: 0.0211, loss_cls: 0.0200, acc: 96.5771, loss_bbox: 0.0925, loss: 0.1392
+2025-01-20 19:11:46,279 - mmdet - INFO - Epoch [14][1100/1409]	lr: 5.000e-03, eta: 1:11:34, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0056, loss_rpn_bbox: 0.0189, loss_cls: 0.0174, acc: 97.0225, loss_bbox: 0.0860, loss: 0.1278
+2025-01-20 19:12:16,699 - mmdet - INFO - Epoch [14][1200/1409]	lr: 5.000e-03, eta: 1:11:04, time: 0.304, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0043, loss_rpn_bbox: 0.0153, loss_cls: 0.0168, acc: 97.1621, loss_bbox: 0.0803, loss: 0.1166
+2025-01-20 19:12:46,376 - mmdet - INFO - Epoch [14][1300/1409]	lr: 5.000e-03, eta: 1:10:34, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0041, loss_rpn_bbox: 0.0138, loss_cls: 0.0171, acc: 96.9941, loss_bbox: 0.0829, loss: 0.1180
+2025-01-20 19:13:16,072 - mmdet - INFO - Epoch [14][1400/1409]	lr: 5.000e-03, eta: 1:10:04, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0054, loss_rpn_bbox: 0.0159, loss_cls: 0.0197, acc: 96.6133, loss_bbox: 0.0879, loss: 0.1288
+2025-01-20 19:13:51,057 - mmdet - INFO - Epoch [15][100/1409]	lr: 5.000e-03, eta: 1:09:32, time: 0.322, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0040, loss_rpn_bbox: 0.0173, loss_cls: 0.0173, acc: 96.9307, loss_bbox: 0.0858, loss: 0.1243
+2025-01-20 19:14:20,828 - mmdet - INFO - Epoch [15][200/1409]	lr: 5.000e-03, eta: 1:09:02, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0038, loss_rpn_bbox: 0.0158, loss_cls: 0.0143, acc: 97.5166, loss_bbox: 0.0695, loss: 0.1034
+2025-01-20 19:14:50,707 - mmdet - INFO - Epoch [15][300/1409]	lr: 5.000e-03, eta: 1:08:32, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0040, loss_rpn_bbox: 0.0156, loss_cls: 0.0172, acc: 97.0625, loss_bbox: 0.0811, loss: 0.1179
+2025-01-20 19:15:20,679 - mmdet - INFO - Epoch [15][400/1409]	lr: 5.000e-03, eta: 1:08:02, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0038, loss_rpn_bbox: 0.0166, loss_cls: 0.0164, acc: 97.1494, loss_bbox: 0.0848, loss: 0.1216
+2025-01-20 19:15:51,024 - mmdet - INFO - Epoch [15][500/1409]	lr: 5.000e-03, eta: 1:07:33, time: 0.303, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0041, loss_rpn_bbox: 0.0154, loss_cls: 0.0154, acc: 97.3506, loss_bbox: 0.0730, loss: 0.1079
+2025-01-20 19:16:20,702 - mmdet - INFO - Epoch [15][600/1409]	lr: 5.000e-03, eta: 1:07:03, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0025, loss_rpn_bbox: 0.0153, loss_cls: 0.0132, acc: 97.7305, loss_bbox: 0.0695, loss: 0.1005
+2025-01-20 19:16:50,478 - mmdet - INFO - Epoch [15][700/1409]	lr: 5.000e-03, eta: 1:06:33, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0037, loss_rpn_bbox: 0.0183, loss_cls: 0.0154, acc: 97.4297, loss_bbox: 0.0804, loss: 0.1178
+2025-01-20 19:17:20,315 - mmdet - INFO - Epoch [15][800/1409]	lr: 5.000e-03, eta: 1:06:03, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0035, loss_rpn_bbox: 0.0173, loss_cls: 0.0156, acc: 97.2344, loss_bbox: 0.0761, loss: 0.1125
+2025-01-20 19:17:50,354 - mmdet - INFO - Epoch [15][900/1409]	lr: 5.000e-03, eta: 1:05:33, time: 0.300, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0034, loss_rpn_bbox: 0.0150, loss_cls: 0.0152, acc: 97.3271, loss_bbox: 0.0816, loss: 0.1153
+2025-01-20 19:18:20,459 - mmdet - INFO - Epoch [15][1000/1409]	lr: 5.000e-03, eta: 1:05:04, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0039, loss_rpn_bbox: 0.0167, loss_cls: 0.0171, acc: 97.1367, loss_bbox: 0.0773, loss: 0.1150
+2025-01-20 19:18:50,177 - mmdet - INFO - Epoch [15][1100/1409]	lr: 5.000e-03, eta: 1:04:34, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0039, loss_rpn_bbox: 0.0171, loss_cls: 0.0166, acc: 97.2324, loss_bbox: 0.0867, loss: 0.1244
+2025-01-20 19:19:20,470 - mmdet - INFO - Epoch [15][1200/1409]	lr: 5.000e-03, eta: 1:04:04, time: 0.303, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0034, loss_rpn_bbox: 0.0138, loss_cls: 0.0160, acc: 97.2676, loss_bbox: 0.0808, loss: 0.1140
+2025-01-20 19:19:50,802 - mmdet - INFO - Epoch [15][1300/1409]	lr: 5.000e-03, eta: 1:03:35, time: 0.303, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0043, loss_rpn_bbox: 0.0179, loss_cls: 0.0168, acc: 97.1797, loss_bbox: 0.0785, loss: 0.1176
+2025-01-20 19:20:20,877 - mmdet - INFO - Epoch [15][1400/1409]	lr: 5.000e-03, eta: 1:03:05, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0034, loss_rpn_bbox: 0.0163, loss_cls: 0.0158, acc: 97.3525, loss_bbox: 0.0829, loss: 0.1184
+2025-01-20 19:20:55,795 - mmdet - INFO - Epoch [16][100/1409]	lr: 5.000e-03, eta: 1:02:32, time: 0.321, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0028, loss_rpn_bbox: 0.0158, loss_cls: 0.0128, acc: 97.8164, loss_bbox: 0.0701, loss: 0.1014
+2025-01-20 19:21:25,950 - mmdet - INFO - Epoch [16][200/1409]	lr: 5.000e-03, eta: 1:02:03, time: 0.302, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0034, loss_rpn_bbox: 0.0151, loss_cls: 0.0134, acc: 97.7686, loss_bbox: 0.0719, loss: 0.1037
+2025-01-20 19:21:55,904 - mmdet - INFO - Epoch [16][300/1409]	lr: 5.000e-03, eta: 1:01:33, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0036, loss_rpn_bbox: 0.0145, loss_cls: 0.0147, acc: 97.5527, loss_bbox: 0.0710, loss: 0.1039
+2025-01-20 19:22:25,720 - mmdet - INFO - Epoch [16][400/1409]	lr: 5.000e-03, eta: 1:01:03, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0038, loss_rpn_bbox: 0.0152, loss_cls: 0.0169, acc: 97.0674, loss_bbox: 0.0841, loss: 0.1200
+2025-01-20 19:22:55,501 - mmdet - INFO - Epoch [16][500/1409]	lr: 5.000e-03, eta: 1:00:33, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0030, loss_rpn_bbox: 0.0178, loss_cls: 0.0159, acc: 97.3506, loss_bbox: 0.0809, loss: 0.1177
+2025-01-20 19:23:25,258 - mmdet - INFO - Epoch [16][600/1409]	lr: 5.000e-03, eta: 1:00:03, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0032, loss_rpn_bbox: 0.0158, loss_cls: 0.0145, acc: 97.4502, loss_bbox: 0.0753, loss: 0.1088
+2025-01-20 19:23:55,375 - mmdet - INFO - Epoch [16][700/1409]	lr: 5.000e-03, eta: 0:59:34, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0035, loss_rpn_bbox: 0.0157, loss_cls: 0.0155, acc: 97.3027, loss_bbox: 0.0763, loss: 0.1109
+2025-01-20 19:24:25,312 - mmdet - INFO - Epoch [16][800/1409]	lr: 5.000e-03, eta: 0:59:04, time: 0.299, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0038, loss_rpn_bbox: 0.0142, loss_cls: 0.0167, acc: 97.1357, loss_bbox: 0.0929, loss: 0.1276
+2025-01-20 19:24:55,011 - mmdet - INFO - Epoch [16][900/1409]	lr: 5.000e-03, eta: 0:58:34, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0038, loss_rpn_bbox: 0.0154, loss_cls: 0.0148, acc: 97.3711, loss_bbox: 0.0731, loss: 0.1071
+2025-01-20 19:25:24,823 - mmdet - INFO - Epoch [16][1000/1409]	lr: 5.000e-03, eta: 0:58:04, time: 0.298, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0033, loss_rpn_bbox: 0.0159, loss_cls: 0.0159, acc: 97.2656, loss_bbox: 0.0779, loss: 0.1129
+2025-01-20 19:25:54,954 - mmdet - INFO - Epoch [16][1100/1409]	lr: 5.000e-03, eta: 0:57:35, time: 0.301, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0039, loss_rpn_bbox: 0.0200, loss_cls: 0.0161, acc: 97.1240, loss_bbox: 0.0795, loss: 0.1196
+2025-01-20 19:26:24,989 - mmdet - INFO - Epoch [16][1200/1409]	lr: 5.000e-03, eta: 0:57:05, time: 0.300, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0044, loss_rpn_bbox: 0.0173, loss_cls: 0.0161, acc: 97.1865, loss_bbox: 0.0853, loss: 0.1232
+2025-01-20 19:26:55,410 - mmdet - INFO - Epoch [16][1300/1409]	lr: 5.000e-03, eta: 0:56:35, time: 0.304, data_time: 0.008, memory: 5682, loss_rpn_cls: 0.0032, loss_rpn_bbox: 0.0188, loss_cls: 0.0148, acc: 97.3203, loss_bbox: 0.0744, loss: 0.1111
+2025-01-20 19:27:25,389 - mmdet - INFO - Epoch [16][1400/1409]	lr: 5.000e-03, eta: 0:56:06, time: 0.300, data_time: 0.008, memory: 5682, loss_rpn_cls: 0.0042, loss_rpn_bbox: 0.0154, loss_cls: 0.0158, acc: 97.2783, loss_bbox: 0.0772, loss: 0.1126
+2025-01-20 19:28:00,279 - mmdet - INFO - Epoch [17][100/1409]	lr: 5.000e-04, eta: 0:55:33, time: 0.321, data_time: 0.032, memory: 5682, loss_rpn_cls: 0.0028, loss_rpn_bbox: 0.0150, loss_cls: 0.0130, acc: 97.9375, loss_bbox: 0.0719, loss: 0.1027
+2025-01-20 19:28:29,803 - mmdet - INFO - Epoch [17][200/1409]	lr: 5.000e-04, eta: 0:55:03, time: 0.295, data_time: 0.008, memory: 5682, loss_rpn_cls: 0.0027, loss_rpn_bbox: 0.0136, loss_cls: 0.0117, acc: 98.0439, loss_bbox: 0.0614, loss: 0.0894
+2025-01-20 19:28:59,244 - mmdet - INFO - Epoch [17][300/1409]	lr: 5.000e-04, eta: 0:54:33, time: 0.294, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0020, loss_rpn_bbox: 0.0116, loss_cls: 0.0121, acc: 97.9111, loss_bbox: 0.0629, loss: 0.0885
+2025-01-20 19:29:28,845 - mmdet - INFO - Epoch [17][400/1409]	lr: 5.000e-04, eta: 0:54:03, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0022, loss_rpn_bbox: 0.0138, loss_cls: 0.0121, acc: 97.9414, loss_bbox: 0.0663, loss: 0.0944
+2025-01-20 19:29:58,513 - mmdet - INFO - Epoch [17][500/1409]	lr: 5.000e-04, eta: 0:53:33, time: 0.297, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0021, loss_rpn_bbox: 0.0119, loss_cls: 0.0122, acc: 97.9092, loss_bbox: 0.0668, loss: 0.0931
+2025-01-20 19:30:27,997 - mmdet - INFO - Epoch [17][600/1409]	lr: 5.000e-04, eta: 0:53:03, time: 0.295, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0023, loss_rpn_bbox: 0.0144, loss_cls: 0.0122, acc: 97.9092, loss_bbox: 0.0634, loss: 0.0923
+2025-01-20 19:30:57,646 - mmdet - INFO - Epoch [17][700/1409]	lr: 5.000e-04, eta: 0:52:33, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0019, loss_rpn_bbox: 0.0132, loss_cls: 0.0107, acc: 98.1807, loss_bbox: 0.0619, loss: 0.0877
+2025-01-20 19:31:27,340 - mmdet - INFO - Epoch [17][800/1409]	lr: 5.000e-04, eta: 0:52:03, time: 0.297, data_time: 0.008, memory: 5682, loss_rpn_cls: 0.0022, loss_rpn_bbox: 0.0126, loss_cls: 0.0105, acc: 98.2979, loss_bbox: 0.0593, loss: 0.0846
+2025-01-20 19:31:57,075 - mmdet - INFO - Epoch [17][900/1409]	lr: 5.000e-04, eta: 0:51:33, time: 0.297, data_time: 0.008, memory: 5682, loss_rpn_cls: 0.0019, loss_rpn_bbox: 0.0103, loss_cls: 0.0115, acc: 98.0654, loss_bbox: 0.0645, loss: 0.0882
+2025-01-20 19:32:26,765 - mmdet - INFO - Epoch [17][1000/1409]	lr: 5.000e-04, eta: 0:51:03, time: 0.297, data_time: 0.008, memory: 5682, loss_rpn_cls: 0.0021, loss_rpn_bbox: 0.0110, loss_cls: 0.0115, acc: 97.9775, loss_bbox: 0.0620, loss: 0.0865
+2025-01-20 19:32:56,388 - mmdet - INFO - Epoch [17][1100/1409]	lr: 5.000e-04, eta: 0:50:33, time: 0.296, data_time: 0.008, memory: 5682, loss_rpn_cls: 0.0019, loss_rpn_bbox: 0.0122, loss_cls: 0.0117, acc: 98.0586, loss_bbox: 0.0648, loss: 0.0906
+2025-01-20 19:33:25,840 - mmdet - INFO - Epoch [17][1200/1409]	lr: 5.000e-04, eta: 0:50:03, time: 0.295, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0023, loss_rpn_bbox: 0.0131, loss_cls: 0.0114, acc: 98.1787, loss_bbox: 0.0633, loss: 0.0901
+2025-01-20 19:33:55,352 - mmdet - INFO - Epoch [17][1300/1409]	lr: 5.000e-04, eta: 0:49:34, time: 0.295, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0019, loss_rpn_bbox: 0.0123, loss_cls: 0.0112, acc: 98.1211, loss_bbox: 0.0648, loss: 0.0902
+2025-01-20 19:34:24,967 - mmdet - INFO - Epoch [17][1400/1409]	lr: 5.000e-04, eta: 0:49:04, time: 0.296, data_time: 0.008, memory: 5682, loss_rpn_cls: 0.0022, loss_rpn_bbox: 0.0121, loss_cls: 0.0104, acc: 98.2656, loss_bbox: 0.0574, loss: 0.0820
+2025-01-20 19:34:59,617 - mmdet - INFO - Epoch [18][100/1409]	lr: 5.000e-04, eta: 0:48:31, time: 0.319, data_time: 0.031, memory: 5682, loss_rpn_cls: 0.0022, loss_rpn_bbox: 0.0114, loss_cls: 0.0111, acc: 98.1025, loss_bbox: 0.0600, loss: 0.0847
+2025-01-20 19:35:29,262 - mmdet - INFO - Epoch [18][200/1409]	lr: 5.000e-04, eta: 0:48:01, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0016, loss_rpn_bbox: 0.0096, loss_cls: 0.0098, acc: 98.3945, loss_bbox: 0.0557, loss: 0.0768
+2025-01-20 19:35:58,769 - mmdet - INFO - Epoch [18][300/1409]	lr: 5.000e-04, eta: 0:47:31, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0016, loss_rpn_bbox: 0.0127, loss_cls: 0.0107, acc: 98.1729, loss_bbox: 0.0587, loss: 0.0838
+2025-01-20 19:36:27,997 - mmdet - INFO - Epoch [18][400/1409]	lr: 5.000e-04, eta: 0:47:01, time: 0.292, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0021, loss_rpn_bbox: 0.0105, loss_cls: 0.0100, acc: 98.3418, loss_bbox: 0.0554, loss: 0.0779
+2025-01-20 19:36:57,340 - mmdet - INFO - Epoch [18][500/1409]	lr: 5.000e-04, eta: 0:46:31, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0096, loss_cls: 0.0099, acc: 98.3242, loss_bbox: 0.0566, loss: 0.0774
+2025-01-20 19:37:26,935 - mmdet - INFO - Epoch [18][600/1409]	lr: 5.000e-04, eta: 0:46:01, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0017, loss_rpn_bbox: 0.0109, loss_cls: 0.0094, acc: 98.3701, loss_bbox: 0.0532, loss: 0.0752
+2025-01-20 19:37:56,198 - mmdet - INFO - Epoch [18][700/1409]	lr: 5.000e-04, eta: 0:45:31, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0110, loss_cls: 0.0105, acc: 98.2529, loss_bbox: 0.0598, loss: 0.0827
+2025-01-20 19:38:25,589 - mmdet - INFO - Epoch [18][800/1409]	lr: 5.000e-04, eta: 0:45:01, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0021, loss_rpn_bbox: 0.0111, loss_cls: 0.0111, acc: 98.1738, loss_bbox: 0.0610, loss: 0.0852
+2025-01-20 19:38:55,232 - mmdet - INFO - Epoch [18][900/1409]	lr: 5.000e-04, eta: 0:44:31, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0024, loss_rpn_bbox: 0.0115, loss_cls: 0.0109, acc: 98.1904, loss_bbox: 0.0650, loss: 0.0898
+2025-01-20 19:39:24,935 - mmdet - INFO - Epoch [18][1000/1409]	lr: 5.000e-04, eta: 0:44:01, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0015, loss_rpn_bbox: 0.0128, loss_cls: 0.0090, acc: 98.5273, loss_bbox: 0.0485, loss: 0.0717
+2025-01-20 19:39:54,518 - mmdet - INFO - Epoch [18][1100/1409]	lr: 5.000e-04, eta: 0:43:31, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0022, loss_rpn_bbox: 0.0133, loss_cls: 0.0107, acc: 98.1572, loss_bbox: 0.0589, loss: 0.0851
+2025-01-20 19:40:23,849 - mmdet - INFO - Epoch [18][1200/1409]	lr: 5.000e-04, eta: 0:43:01, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0019, loss_rpn_bbox: 0.0135, loss_cls: 0.0094, acc: 98.4541, loss_bbox: 0.0524, loss: 0.0772
+2025-01-20 19:40:53,511 - mmdet - INFO - Epoch [18][1300/1409]	lr: 5.000e-04, eta: 0:42:32, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0024, loss_rpn_bbox: 0.0121, loss_cls: 0.0099, acc: 98.2881, loss_bbox: 0.0548, loss: 0.0792
+2025-01-20 19:41:22,863 - mmdet - INFO - Epoch [18][1400/1409]	lr: 5.000e-04, eta: 0:42:02, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0123, loss_cls: 0.0091, acc: 98.4609, loss_bbox: 0.0499, loss: 0.0725
+2025-01-20 19:41:25,562 - mmdet - INFO - Saving checkpoint at 18 epochs
+2025-01-20 19:42:15,592 - mmdet - INFO - Evaluating bbox...
+2025-01-20 19:42:17,257 - mmdet - INFO - 
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.517
+ Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=1000 ] = 0.691
+ Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=1000 ] = 0.544
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=1000 ] = 0.118
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=1000 ] = 0.128
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=1000 ] = 0.512
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.642
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=300 ] = 0.642
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=1000 ] = 0.642
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=1000 ] = 0.208
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=1000 ] = 0.246
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=1000 ] = 0.671
+
+2025-01-20 19:42:17,285 - mmdet - INFO - Exp name: faster_rcnn_cfg.py
+2025-01-20 19:42:17,285 - mmdet - INFO - Epoch(val) [18][810]	bbox_mAP: 0.5170, bbox_mAP_50: 0.6910, bbox_mAP_75: 0.5440, bbox_mAP_s: 0.1180, bbox_mAP_m: 0.1280, bbox_mAP_l: 0.5120, bbox_mAP_copypaste: 0.517 0.691 0.544 0.118 0.128 0.512
+2025-01-20 19:42:49,356 - mmdet - INFO - Epoch [19][100/1409]	lr: 5.000e-04, eta: 0:41:29, time: 0.321, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0015, loss_rpn_bbox: 0.0120, loss_cls: 0.0096, acc: 98.4258, loss_bbox: 0.0541, loss: 0.0771
+2025-01-20 19:43:18,796 - mmdet - INFO - Epoch [19][200/1409]	lr: 5.000e-04, eta: 0:40:59, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0017, loss_rpn_bbox: 0.0116, loss_cls: 0.0106, acc: 98.1631, loss_bbox: 0.0556, loss: 0.0794
+2025-01-20 19:43:48,124 - mmdet - INFO - Epoch [19][300/1409]	lr: 5.000e-04, eta: 0:40:29, time: 0.293, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0018, loss_rpn_bbox: 0.0106, loss_cls: 0.0085, acc: 98.6016, loss_bbox: 0.0462, loss: 0.0670
+2025-01-20 19:44:17,359 - mmdet - INFO - Epoch [19][400/1409]	lr: 5.000e-04, eta: 0:39:59, time: 0.292, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0015, loss_rpn_bbox: 0.0114, loss_cls: 0.0098, acc: 98.3379, loss_bbox: 0.0546, loss: 0.0773
+2025-01-20 19:44:46,779 - mmdet - INFO - Epoch [19][500/1409]	lr: 5.000e-04, eta: 0:39:29, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0015, loss_rpn_bbox: 0.0107, loss_cls: 0.0093, acc: 98.4268, loss_bbox: 0.0516, loss: 0.0730
+2025-01-20 19:45:16,339 - mmdet - INFO - Epoch [19][600/1409]	lr: 5.000e-04, eta: 0:38:59, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0127, loss_cls: 0.0101, acc: 98.2852, loss_bbox: 0.0543, loss: 0.0786
+2025-01-20 19:45:45,762 - mmdet - INFO - Epoch [19][700/1409]	lr: 5.000e-04, eta: 0:38:30, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0017, loss_rpn_bbox: 0.0110, loss_cls: 0.0097, acc: 98.3584, loss_bbox: 0.0531, loss: 0.0755
+2025-01-20 19:46:15,307 - mmdet - INFO - Epoch [19][800/1409]	lr: 5.000e-04, eta: 0:38:00, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0015, loss_rpn_bbox: 0.0106, loss_cls: 0.0103, acc: 98.3330, loss_bbox: 0.0561, loss: 0.0785
+2025-01-20 19:46:44,849 - mmdet - INFO - Epoch [19][900/1409]	lr: 5.000e-04, eta: 0:37:30, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0021, loss_rpn_bbox: 0.0131, loss_cls: 0.0095, acc: 98.3887, loss_bbox: 0.0557, loss: 0.0804
+2025-01-20 19:47:14,115 - mmdet - INFO - Epoch [19][1000/1409]	lr: 5.000e-04, eta: 0:37:00, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0015, loss_rpn_bbox: 0.0116, loss_cls: 0.0084, acc: 98.6074, loss_bbox: 0.0477, loss: 0.0692
+2025-01-20 19:47:43,544 - mmdet - INFO - Epoch [19][1100/1409]	lr: 5.000e-04, eta: 0:36:30, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0091, loss_cls: 0.0099, acc: 98.3438, loss_bbox: 0.0508, loss: 0.0711
+2025-01-20 19:48:12,806 - mmdet - INFO - Epoch [19][1200/1409]	lr: 5.000e-04, eta: 0:36:00, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0016, loss_rpn_bbox: 0.0119, loss_cls: 0.0099, acc: 98.3760, loss_bbox: 0.0533, loss: 0.0767
+2025-01-20 19:48:41,877 - mmdet - INFO - Epoch [19][1300/1409]	lr: 5.000e-04, eta: 0:35:30, time: 0.291, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0019, loss_rpn_bbox: 0.0088, loss_cls: 0.0092, acc: 98.4336, loss_bbox: 0.0508, loss: 0.0707
+2025-01-20 19:49:11,170 - mmdet - INFO - Epoch [19][1400/1409]	lr: 5.000e-04, eta: 0:35:00, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0092, loss_cls: 0.0098, acc: 98.2744, loss_bbox: 0.0529, loss: 0.0732
+2025-01-20 19:49:45,620 - mmdet - INFO - Epoch [20][100/1409]	lr: 5.000e-04, eta: 0:34:28, time: 0.317, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0117, loss_cls: 0.0098, acc: 98.3037, loss_bbox: 0.0524, loss: 0.0754
+2025-01-20 19:50:15,033 - mmdet - INFO - Epoch [20][200/1409]	lr: 5.000e-04, eta: 0:33:58, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0016, loss_rpn_bbox: 0.0111, loss_cls: 0.0091, acc: 98.5010, loss_bbox: 0.0477, loss: 0.0695
+2025-01-20 19:50:44,226 - mmdet - INFO - Epoch [20][300/1409]	lr: 5.000e-04, eta: 0:33:28, time: 0.292, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0017, loss_rpn_bbox: 0.0118, loss_cls: 0.0090, acc: 98.5166, loss_bbox: 0.0477, loss: 0.0703
+2025-01-20 19:51:13,659 - mmdet - INFO - Epoch [20][400/1409]	lr: 5.000e-04, eta: 0:32:58, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0016, loss_rpn_bbox: 0.0105, loss_cls: 0.0108, acc: 98.1387, loss_bbox: 0.0578, loss: 0.0807
+2025-01-20 19:51:43,002 - mmdet - INFO - Epoch [20][500/1409]	lr: 5.000e-04, eta: 0:32:28, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0123, loss_cls: 0.0091, acc: 98.4600, loss_bbox: 0.0504, loss: 0.0733
+2025-01-20 19:52:12,357 - mmdet - INFO - Epoch [20][600/1409]	lr: 5.000e-04, eta: 0:31:58, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0011, loss_rpn_bbox: 0.0100, loss_cls: 0.0099, acc: 98.3125, loss_bbox: 0.0562, loss: 0.0772
+2025-01-20 19:52:41,719 - mmdet - INFO - Epoch [20][700/1409]	lr: 5.000e-04, eta: 0:31:28, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0012, loss_rpn_bbox: 0.0098, loss_cls: 0.0084, acc: 98.6543, loss_bbox: 0.0476, loss: 0.0671
+2025-01-20 19:53:11,248 - mmdet - INFO - Epoch [20][800/1409]	lr: 5.000e-04, eta: 0:30:58, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0016, loss_rpn_bbox: 0.0102, loss_cls: 0.0089, acc: 98.5303, loss_bbox: 0.0488, loss: 0.0695
+2025-01-20 19:53:40,685 - mmdet - INFO - Epoch [20][900/1409]	lr: 5.000e-04, eta: 0:30:29, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0016, loss_rpn_bbox: 0.0109, loss_cls: 0.0087, acc: 98.4844, loss_bbox: 0.0476, loss: 0.0689
+2025-01-20 19:54:10,150 - mmdet - INFO - Epoch [20][1000/1409]	lr: 5.000e-04, eta: 0:29:59, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0117, loss_cls: 0.0088, acc: 98.5098, loss_bbox: 0.0469, loss: 0.0687
+2025-01-20 19:54:39,323 - mmdet - INFO - Epoch [20][1100/1409]	lr: 5.000e-04, eta: 0:29:29, time: 0.292, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0020, loss_rpn_bbox: 0.0099, loss_cls: 0.0081, acc: 98.6406, loss_bbox: 0.0450, loss: 0.0649
+2025-01-20 19:55:08,617 - mmdet - INFO - Epoch [20][1200/1409]	lr: 5.000e-04, eta: 0:28:59, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0108, loss_cls: 0.0095, acc: 98.4326, loss_bbox: 0.0515, loss: 0.0732
+2025-01-20 19:55:38,039 - mmdet - INFO - Epoch [20][1300/1409]	lr: 5.000e-04, eta: 0:28:29, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0017, loss_rpn_bbox: 0.0095, loss_cls: 0.0085, acc: 98.5938, loss_bbox: 0.0470, loss: 0.0667
+2025-01-20 19:56:07,550 - mmdet - INFO - Epoch [20][1400/1409]	lr: 5.000e-04, eta: 0:27:59, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0103, loss_cls: 0.0094, acc: 98.3887, loss_bbox: 0.0528, loss: 0.0739
+2025-01-20 19:56:42,348 - mmdet - INFO - Epoch [21][100/1409]	lr: 5.000e-04, eta: 0:27:27, time: 0.320, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0096, loss_cls: 0.0084, acc: 98.5605, loss_bbox: 0.0453, loss: 0.0647
+2025-01-20 19:57:11,675 - mmdet - INFO - Epoch [21][200/1409]	lr: 5.000e-04, eta: 0:26:57, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0012, loss_rpn_bbox: 0.0108, loss_cls: 0.0085, acc: 98.6465, loss_bbox: 0.0436, loss: 0.0641
+2025-01-20 19:57:41,118 - mmdet - INFO - Epoch [21][300/1409]	lr: 5.000e-04, eta: 0:26:27, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0093, loss_cls: 0.0086, acc: 98.5459, loss_bbox: 0.0472, loss: 0.0663
+2025-01-20 19:58:10,608 - mmdet - INFO - Epoch [21][400/1409]	lr: 5.000e-04, eta: 0:25:57, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0015, loss_rpn_bbox: 0.0111, loss_cls: 0.0092, acc: 98.4863, loss_bbox: 0.0492, loss: 0.0711
+2025-01-20 19:58:40,138 - mmdet - INFO - Epoch [21][500/1409]	lr: 5.000e-04, eta: 0:25:28, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0017, loss_rpn_bbox: 0.0123, loss_cls: 0.0091, acc: 98.4834, loss_bbox: 0.0510, loss: 0.0741
+2025-01-20 19:59:09,429 - mmdet - INFO - Epoch [21][600/1409]	lr: 5.000e-04, eta: 0:24:58, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0015, loss_rpn_bbox: 0.0108, loss_cls: 0.0088, acc: 98.5283, loss_bbox: 0.0509, loss: 0.0720
+2025-01-20 19:59:38,648 - mmdet - INFO - Epoch [21][700/1409]	lr: 5.000e-04, eta: 0:24:28, time: 0.292, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0107, loss_cls: 0.0092, acc: 98.4053, loss_bbox: 0.0472, loss: 0.0684
+2025-01-20 20:00:08,012 - mmdet - INFO - Epoch [21][800/1409]	lr: 5.000e-04, eta: 0:23:58, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0016, loss_rpn_bbox: 0.0118, loss_cls: 0.0089, acc: 98.5000, loss_bbox: 0.0488, loss: 0.0710
+2025-01-20 20:00:37,661 - mmdet - INFO - Epoch [21][900/1409]	lr: 5.000e-04, eta: 0:23:28, time: 0.296, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0118, loss_cls: 0.0091, acc: 98.4297, loss_bbox: 0.0479, loss: 0.0701
+2025-01-20 20:01:07,228 - mmdet - INFO - Epoch [21][1000/1409]	lr: 5.000e-04, eta: 0:22:59, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0111, loss_cls: 0.0091, acc: 98.4561, loss_bbox: 0.0496, loss: 0.0712
+2025-01-20 20:01:36,518 - mmdet - INFO - Epoch [21][1100/1409]	lr: 5.000e-04, eta: 0:22:29, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0016, loss_rpn_bbox: 0.0094, loss_cls: 0.0095, acc: 98.4404, loss_bbox: 0.0517, loss: 0.0722
+2025-01-20 20:02:05,877 - mmdet - INFO - Epoch [21][1200/1409]	lr: 5.000e-04, eta: 0:21:59, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0083, loss_cls: 0.0084, acc: 98.5576, loss_bbox: 0.0454, loss: 0.0634
+2025-01-20 20:02:35,286 - mmdet - INFO - Epoch [21][1300/1409]	lr: 5.000e-04, eta: 0:21:29, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0016, loss_rpn_bbox: 0.0093, loss_cls: 0.0083, acc: 98.5654, loss_bbox: 0.0455, loss: 0.0646
+2025-01-20 20:03:04,678 - mmdet - INFO - Epoch [21][1400/1409]	lr: 5.000e-04, eta: 0:20:59, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0117, loss_cls: 0.0084, acc: 98.4854, loss_bbox: 0.0447, loss: 0.0661
+2025-01-20 20:03:39,097 - mmdet - INFO - Epoch [22][100/1409]	lr: 5.000e-04, eta: 0:20:27, time: 0.317, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0100, loss_cls: 0.0083, acc: 98.6338, loss_bbox: 0.0455, loss: 0.0651
+2025-01-20 20:04:08,647 - mmdet - INFO - Epoch [22][200/1409]	lr: 5.000e-04, eta: 0:19:57, time: 0.295, data_time: 0.007, memory: 5682, loss_rpn_cls: 0.0010, loss_rpn_bbox: 0.0084, loss_cls: 0.0090, acc: 98.4160, loss_bbox: 0.0472, loss: 0.0656
+2025-01-20 20:04:38,047 - mmdet - INFO - Epoch [22][300/1409]	lr: 5.000e-04, eta: 0:19:27, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0015, loss_rpn_bbox: 0.0128, loss_cls: 0.0079, acc: 98.6426, loss_bbox: 0.0416, loss: 0.0637
+2025-01-20 20:05:07,424 - mmdet - INFO - Epoch [22][400/1409]	lr: 5.000e-04, eta: 0:18:58, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0093, loss_cls: 0.0087, acc: 98.5439, loss_bbox: 0.0462, loss: 0.0654
+2025-01-20 20:05:37,105 - mmdet - INFO - Epoch [22][500/1409]	lr: 5.000e-04, eta: 0:18:28, time: 0.297, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0112, loss_cls: 0.0085, acc: 98.5527, loss_bbox: 0.0462, loss: 0.0672
+2025-01-20 20:06:06,693 - mmdet - INFO - Epoch [22][600/1409]	lr: 5.000e-04, eta: 0:17:58, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0118, loss_cls: 0.0093, acc: 98.3877, loss_bbox: 0.0495, loss: 0.0720
+2025-01-20 20:06:36,095 - mmdet - INFO - Epoch [22][700/1409]	lr: 5.000e-04, eta: 0:17:28, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0099, loss_cls: 0.0097, acc: 98.3066, loss_bbox: 0.0474, loss: 0.0682
+2025-01-20 20:07:05,430 - mmdet - INFO - Epoch [22][800/1409]	lr: 5.000e-04, eta: 0:16:58, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0100, loss_cls: 0.0084, acc: 98.5664, loss_bbox: 0.0462, loss: 0.0660
+2025-01-20 20:07:34,643 - mmdet - INFO - Epoch [22][900/1409]	lr: 5.000e-04, eta: 0:16:29, time: 0.292, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0011, loss_rpn_bbox: 0.0109, loss_cls: 0.0088, acc: 98.4482, loss_bbox: 0.0483, loss: 0.0691
+2025-01-20 20:08:04,094 - mmdet - INFO - Epoch [22][1000/1409]	lr: 5.000e-04, eta: 0:15:59, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0010, loss_rpn_bbox: 0.0103, loss_cls: 0.0085, acc: 98.6016, loss_bbox: 0.0469, loss: 0.0667
+2025-01-20 20:08:33,372 - mmdet - INFO - Epoch [22][1100/1409]	lr: 5.000e-04, eta: 0:15:29, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0100, loss_cls: 0.0071, acc: 98.8164, loss_bbox: 0.0394, loss: 0.0579
+2025-01-20 20:09:02,774 - mmdet - INFO - Epoch [22][1200/1409]	lr: 5.000e-04, eta: 0:14:59, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0015, loss_rpn_bbox: 0.0096, loss_cls: 0.0084, acc: 98.5918, loss_bbox: 0.0442, loss: 0.0637
+2025-01-20 20:09:32,248 - mmdet - INFO - Epoch [22][1300/1409]	lr: 5.000e-04, eta: 0:14:30, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0011, loss_rpn_bbox: 0.0094, loss_cls: 0.0094, acc: 98.3662, loss_bbox: 0.0514, loss: 0.0713
+2025-01-20 20:10:01,858 - mmdet - INFO - Epoch [22][1400/1409]	lr: 5.000e-04, eta: 0:14:00, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0015, loss_rpn_bbox: 0.0092, loss_cls: 0.0085, acc: 98.5371, loss_bbox: 0.0448, loss: 0.0639
+2025-01-20 20:10:36,565 - mmdet - INFO - Epoch [23][100/1409]	lr: 5.000e-05, eta: 0:13:27, time: 0.320, data_time: 0.031, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0087, loss_cls: 0.0090, acc: 98.4746, loss_bbox: 0.0457, loss: 0.0647
+2025-01-20 20:11:05,910 - mmdet - INFO - Epoch [23][200/1409]	lr: 5.000e-05, eta: 0:12:58, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0011, loss_rpn_bbox: 0.0100, loss_cls: 0.0091, acc: 98.4463, loss_bbox: 0.0481, loss: 0.0683
+2025-01-20 20:11:35,356 - mmdet - INFO - Epoch [23][300/1409]	lr: 5.000e-05, eta: 0:12:28, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0107, loss_cls: 0.0081, acc: 98.6299, loss_bbox: 0.0455, loss: 0.0657
+2025-01-20 20:12:04,885 - mmdet - INFO - Epoch [23][400/1409]	lr: 5.000e-05, eta: 0:11:58, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0011, loss_rpn_bbox: 0.0090, loss_cls: 0.0085, acc: 98.4795, loss_bbox: 0.0441, loss: 0.0628
+2025-01-20 20:12:34,446 - mmdet - INFO - Epoch [23][500/1409]	lr: 5.000e-05, eta: 0:11:28, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0091, loss_cls: 0.0080, acc: 98.6895, loss_bbox: 0.0438, loss: 0.0622
+2025-01-20 20:13:03,832 - mmdet - INFO - Epoch [23][600/1409]	lr: 5.000e-05, eta: 0:10:59, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0088, loss_cls: 0.0072, acc: 98.7676, loss_bbox: 0.0396, loss: 0.0569
+2025-01-20 20:13:33,299 - mmdet - INFO - Epoch [23][700/1409]	lr: 5.000e-05, eta: 0:10:29, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0010, loss_rpn_bbox: 0.0110, loss_cls: 0.0084, acc: 98.5605, loss_bbox: 0.0437, loss: 0.0642
+2025-01-20 20:14:02,816 - mmdet - INFO - Epoch [23][800/1409]	lr: 5.000e-05, eta: 0:09:59, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0012, loss_rpn_bbox: 0.0117, loss_cls: 0.0069, acc: 98.8975, loss_bbox: 0.0384, loss: 0.0582
+2025-01-20 20:14:32,208 - mmdet - INFO - Epoch [23][900/1409]	lr: 5.000e-05, eta: 0:09:30, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0010, loss_rpn_bbox: 0.0104, loss_cls: 0.0078, acc: 98.6406, loss_bbox: 0.0394, loss: 0.0586
+2025-01-20 20:15:01,508 - mmdet - INFO - Epoch [23][1000/1409]	lr: 5.000e-05, eta: 0:09:00, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0011, loss_rpn_bbox: 0.0095, loss_cls: 0.0087, acc: 98.5400, loss_bbox: 0.0463, loss: 0.0655
+2025-01-20 20:15:30,937 - mmdet - INFO - Epoch [23][1100/1409]	lr: 5.000e-05, eta: 0:08:30, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0103, loss_cls: 0.0087, acc: 98.5039, loss_bbox: 0.0448, loss: 0.0650
+2025-01-20 20:16:00,441 - mmdet - INFO - Epoch [23][1200/1409]	lr: 5.000e-05, eta: 0:08:00, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0012, loss_rpn_bbox: 0.0107, loss_cls: 0.0083, acc: 98.6270, loss_bbox: 0.0440, loss: 0.0642
+2025-01-20 20:16:29,709 - mmdet - INFO - Epoch [23][1300/1409]	lr: 5.000e-05, eta: 0:07:31, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0084, loss_cls: 0.0077, acc: 98.6807, loss_bbox: 0.0416, loss: 0.0590
+2025-01-20 20:16:59,162 - mmdet - INFO - Epoch [23][1400/1409]	lr: 5.000e-05, eta: 0:07:01, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0091, loss_cls: 0.0085, acc: 98.5400, loss_bbox: 0.0437, loss: 0.0626
+2025-01-20 20:17:33,741 - mmdet - INFO - Epoch [24][100/1409]	lr: 5.000e-05, eta: 0:06:28, time: 0.318, data_time: 0.030, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0100, loss_cls: 0.0068, acc: 98.8955, loss_bbox: 0.0362, loss: 0.0543
+2025-01-20 20:18:03,099 - mmdet - INFO - Epoch [24][200/1409]	lr: 5.000e-05, eta: 0:05:59, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0010, loss_rpn_bbox: 0.0104, loss_cls: 0.0086, acc: 98.5303, loss_bbox: 0.0454, loss: 0.0654
+2025-01-20 20:18:32,612 - mmdet - INFO - Epoch [24][300/1409]	lr: 5.000e-05, eta: 0:05:29, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0012, loss_rpn_bbox: 0.0092, loss_cls: 0.0090, acc: 98.4814, loss_bbox: 0.0472, loss: 0.0667
+2025-01-20 20:19:02,117 - mmdet - INFO - Epoch [24][400/1409]	lr: 5.000e-05, eta: 0:04:59, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0014, loss_rpn_bbox: 0.0092, loss_cls: 0.0088, acc: 98.5088, loss_bbox: 0.0437, loss: 0.0631
+2025-01-20 20:19:31,605 - mmdet - INFO - Epoch [24][500/1409]	lr: 5.000e-05, eta: 0:04:30, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0010, loss_rpn_bbox: 0.0101, loss_cls: 0.0083, acc: 98.5869, loss_bbox: 0.0444, loss: 0.0638
+2025-01-20 20:20:00,920 - mmdet - INFO - Epoch [24][600/1409]	lr: 5.000e-05, eta: 0:04:00, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0012, loss_rpn_bbox: 0.0098, loss_cls: 0.0093, acc: 98.4170, loss_bbox: 0.0469, loss: 0.0671
+2025-01-20 20:20:30,179 - mmdet - INFO - Epoch [24][700/1409]	lr: 5.000e-05, eta: 0:03:30, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0009, loss_rpn_bbox: 0.0093, loss_cls: 0.0087, acc: 98.5586, loss_bbox: 0.0450, loss: 0.0639
+2025-01-20 20:20:59,561 - mmdet - INFO - Epoch [24][800/1409]	lr: 5.000e-05, eta: 0:03:00, time: 0.294, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0012, loss_rpn_bbox: 0.0092, loss_cls: 0.0073, acc: 98.8125, loss_bbox: 0.0397, loss: 0.0574
+2025-01-20 20:21:29,046 - mmdet - INFO - Epoch [24][900/1409]	lr: 5.000e-05, eta: 0:02:31, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0012, loss_rpn_bbox: 0.0106, loss_cls: 0.0071, acc: 98.8271, loss_bbox: 0.0385, loss: 0.0575
+2025-01-20 20:21:58,373 - mmdet - INFO - Epoch [24][1000/1409]	lr: 5.000e-05, eta: 0:02:01, time: 0.293, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0013, loss_rpn_bbox: 0.0096, loss_cls: 0.0078, acc: 98.7168, loss_bbox: 0.0400, loss: 0.0587
+2025-01-20 20:22:27,571 - mmdet - INFO - Epoch [24][1100/1409]	lr: 5.000e-05, eta: 0:01:31, time: 0.292, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0012, loss_rpn_bbox: 0.0100, loss_cls: 0.0081, acc: 98.6768, loss_bbox: 0.0422, loss: 0.0615
+2025-01-20 20:22:57,104 - mmdet - INFO - Epoch [24][1200/1409]	lr: 5.000e-05, eta: 0:01:02, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0011, loss_rpn_bbox: 0.0086, loss_cls: 0.0076, acc: 98.6973, loss_bbox: 0.0436, loss: 0.0610
+2025-01-20 20:23:26,619 - mmdet - INFO - Epoch [24][1300/1409]	lr: 5.000e-05, eta: 0:00:32, time: 0.295, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0011, loss_rpn_bbox: 0.0104, loss_cls: 0.0085, acc: 98.5615, loss_bbox: 0.0465, loss: 0.0665
+2025-01-20 20:23:56,178 - mmdet - INFO - Epoch [24][1400/1409]	lr: 5.000e-05, eta: 0:00:02, time: 0.296, data_time: 0.006, memory: 5682, loss_rpn_cls: 0.0009, loss_rpn_bbox: 0.0097, loss_cls: 0.0081, acc: 98.6152, loss_bbox: 0.0438, loss: 0.0626
+2025-01-20 20:23:58,951 - mmdet - INFO - Saving checkpoint at 24 epochs
+2025-01-20 20:24:48,994 - mmdet - INFO - Evaluating bbox...
+2025-01-20 20:24:50,384 - mmdet - INFO - 
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.518
+ Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=1000 ] = 0.694
+ Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=1000 ] = 0.541
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=1000 ] = 0.097
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=1000 ] = 0.131
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=1000 ] = 0.512
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.632
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=300 ] = 0.632
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=1000 ] = 0.632
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=1000 ] = 0.147
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=1000 ] = 0.256
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=1000 ] = 0.655
+
+2025-01-20 20:24:50,408 - mmdet - INFO - Exp name: faster_rcnn_cfg.py
+2025-01-20 20:24:50,409 - mmdet - INFO - Epoch(val) [24][810]	bbox_mAP: 0.5180, bbox_mAP_50: 0.6940, bbox_mAP_75: 0.5410, bbox_mAP_s: 0.0970, bbox_mAP_m: 0.1310, bbox_mAP_l: 0.5120, bbox_mAP_copypaste: 0.518 0.694 0.541 0.097 0.131 0.512
