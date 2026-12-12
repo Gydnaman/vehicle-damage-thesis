@@ -8,7 +8,11 @@ __pycache__/
 /CarDamageDetection/CarDD_release/
 /CrashBest/
 /pretrained model/
+/data/
+/checkpoints/
+/work_dirs/
 *.pth
+*.pth.tar
 *.pt
 *.ckpt
 *.safetensors

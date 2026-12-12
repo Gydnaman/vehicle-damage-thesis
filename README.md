@@ -1,22 +1,30 @@
 # 基于神经网络的车险理赔自动化研究
 
-## 代码与实验结果
+本仓库保存论文的车辆损伤识别源码、模型配置和实验结果。论文使用 CarDD 比较目标检测与实例分割模型，并在混合任务级联网络（Hybrid Task Cascade，HTC）中研究可变形卷积（DCN）与通道和空间注意力模块（CBAM）。DCN 消融实验比较了基线与四种启用范围。
 
-- `CDD/configs/` 保存训练配置，`CDD/mmdet/` 保存实验目录使用的 MMDetection 源码与改动。源码版本文件标记为 `2.25.2`，许可见 [Apache 2.0](licenses/MMDetection-Apache-2.0.txt)。[MMDetection 官方仓库](https://github.com/open-mmlab/mmdetection)
-- `CDD/trained/` 保存各次实验的原始配置、文本日志和 JSON 日志。`experiment-metrics.csv` 汇总原始 JSON 日志中已有的验证集记录。留空的指标为该次验证未报告的指标。Swin Transformer 的两个日志分别保留。HTC ResNet-101 的现存日志未包含验证指标。
-- `results/` 保存 `消融实验.xls` 的 `Sheet1`、`lbc.xls` 的 `epoch6` 和 `Output.xls` 的 `lbc_r101` 的单元格值。原工作簿中的嵌入图片、格式和图表留在原目录。
-- 训练日志记录的环境为 Python `3.8.10`、PyTorch `1.7.0+cu110`、MMCV `1.7.2`、MMDetection `2.26.0+1cc8e0f`。本地源码版本与日志版本有差异，复现时应先核对配置和运行环境。
+## 仓库结构
 
-## 数据集来源与目录
+| 路径 | 内容 |
+| --- | --- |
+| [`src/mmdet/`](src/mmdet/) | 训练项目使用的 MMDetection 源码和本地改动 |
+| [`configs/`](configs/) | 模型配置，按算法分目录。DCN 和 CBAM 等骨干网络变体在 `backbone_variants/` |
+| [`experiments/`](experiments/) | 11 组实验的训练日志、验证指标和现存运行配置 |
+| [`results/`](results/) | 验证结果汇总、DCN 消融表和补充实验表 |
+| [`examples/`](examples/) | Flask 推理示例、ReLU 绘图脚本和辅助示例 |
+| [`tools/`](tools/) | 归档完整性校验脚本 |
 
-CarDD 由 Xinkuang Wang、Wenjing Li 和 Zhongcheng Wu 发布。按项目页的申请说明获取相应版本后，保留发布包的目录结构。论文 DOI 为 `10.1109/TITS.2023.3258480`。[CarDD 项目页](https://cardd-ustc.github.io/) · [官方 GitHub](https://github.com/CarDD-USTC/CarDD-USTC.github.io) · [许可表](https://cardd-ustc.github.io/docs/CarDD_license.pdf)
+## 查阅实验结果
 
-本地发布包原放置在 `CarDamageDetection/CarDD_release/`，含 `CarDD_COCO/` 和 `CarDD_SOD/`。实验用的 `CDD/data/` 包含 `annotations/` 和 `images/`。其中 3,761 个文件均可按字节数与 SHA-256 在本地 CarDD 发布包中匹配。另存的 `CarDD恢复映射.tsv` 记录了从发布包恢复实验目录的对应路径。配置内出现的 AutoDL 绝对路径需要按恢复位置调整。
+- **验证指标**汇总 38 条检测与分割验证记录。`metrics_file` 指向原始 JSON Lines 日志。空白单元格表示该次记录无相应指标。Swin Transformer 实验中两份日志按时间分别保存。HTC ResNet-101 的现存日志未记录验证指标。[验证指标汇总](results/validation_metrics.csv)
+- **DCN 消融实验**保留论文第四章相关工作表的原始单元格值，包含基线、DCN1 至 DCN4，以及整体和分类别指标。[DCN 消融表](results/dcn_ablation_study.csv)
+- **补充实验**保留 `lbc.xls` 的 `epoch6` 和 `Output.xls` 的 `lbc_r101` 两个工作表的单元格值。`LBC` 沿用原实验代号。[第 6 轮结果](results/lbc_epoch06.csv) · [ResNet-101 结果](results/lbc_resnet101.csv)
 
-## 训练检查点
+## 数据、运行环境与恢复
 
-本次归档以现存源码和实验结果为准。训练配置引用的 `epoch_12.pth` 和 `CDD/app.py` 加载的 `model.pth` 在原目录中均未找到。四个预训练权重保留在原目录。运行 `CDD/app.py` 需要配套的 `model.pth`。
+CarDD 的官方获取方式、历史训练环境、配置缺口和权重状态见[复现说明](docs/reproduction.md)。MMDetection 源码附有 [Apache 2.0 许可](licenses/MMDetection-Apache-2.0.txt)。
 
-## 恢复校验
+克隆后在仓库根目录运行以下命令，核对清单中每个文件的字节数和 SHA-256。
 
-从 GitHub 克隆到空目录后，在仓库根目录运行 `python verify_archive.py`。脚本逐个核对 `SHA256.tsv` 中的文件大小和 SHA-256 值。
+```bash
+python tools/verify_archive.py
+```

@@ -33,4 +33,4 @@ def verify(root):
 
 
 if __name__ == '__main__':
-    sys.exit(verify(Path(__file__).resolve().parent))
+    sys.exit(verify(Path(__file__).resolve().parents[1]))
