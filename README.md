@@ -15,7 +15,7 @@ CarDD 由 Xinkuang Wang、Wenjing Li 和 Zhongcheng Wu 发布。按项目页的�
 
 ## 训练检查点
 
-现存日志和配置指向 AutoDL 的 `/root/autodl-tmp/Output/`。待找回的文件包括训练配置引用的 `epoch_12.pth` 和 `CDD/app.py` 加载的 `model.pth`。实验目录中已有的四个大权重属于预训练权重。训练检查点找回后可添加为私有 Release 附件，并记录对应实验、文件大小及 SHA-256。
+本次归档以现存源码和实验结果为准。训练配置引用的 `epoch_12.pth` 和 `CDD/app.py` 加载的 `model.pth` 在原目录中均未找到。四个预训练权重保留在原目录。运行 `CDD/app.py` 需要配套的 `model.pth`。
 
 ## 恢复校验
 
